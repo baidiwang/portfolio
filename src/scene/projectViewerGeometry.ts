@@ -23,6 +23,7 @@ export type LightConnection = {
 
 /** One short, rounded spill between the actual window and its receiving edge. */
 export function projectLightLink(room: ScreenRect, panel: ScreenRect, viewport: Viewport, expanded: boolean): LightConnection | null {
+  if (room.width <= 0 || room.height <= 0 || panel.width <= 0 || panel.height <= 0) return null
   const right = room.left + room.width, bottom = room.top + room.height
   if (expanded || right <= 0 || room.left >= viewport.width || bottom <= 0 || room.top >= viewport.height) return null
   const panelRight = panel.left + panel.width
@@ -32,16 +33,30 @@ export function projectLightLink(room: ScreenRect, panel: ScreenRect, viewport: 
     if (!towardsRight && !towardsLeft) return null
     const sx = towardsRight ? right : room.left, ex = towardsRight ? panel.left : panelRight
     const gap = Math.abs(ex - sx)
-    if (gap < 8 || gap > 280) return null
-    const sy = room.top + room.height / 2
-    const ey = Math.max(panel.top + 24, Math.min(panel.top + panel.height - 24, sy))
-    if (Math.abs(ey - sy) > room.height * .6) return null
-    const r = Math.min(68, room.height * .44), mx = (sx + ex) / 2
+    if (gap < 8) return null
+    // Use the visible overlap, not a room-centre projection that can land
+    // above the card. Leave the whole receiving patch inside its flat surface.
+    const desiredRadius = Math.min(48, room.height * .42, panel.height * .2)
+    const portInset = Math.min(28, room.height * .24)
+    const minY = Math.max(room.top + portInset, panel.top + 8 + desiredRadius * 1.2)
+    const maxY = Math.min(bottom - portInset, panel.top + panel.height - 8 - desiredRadius * 1.2)
+    const roomCenter = room.top + room.height / 2
+    const sharedY = minY <= maxY ? Math.max(minY, Math.min(maxY, roomCenter)) : null
+    const sy = sharedY ?? Math.max(room.top + portInset, Math.min(bottom - portInset, panel.top + 8 + desiredRadius * 1.2))
+    const ey = sharedY ?? Math.max(panel.top + 8 + desiredRadius * 1.2, Math.min(panel.top + panel.height - 8 - desiredRadius * 1.2, sy))
+    const receivingRadius = Math.min(desiredRadius,
+      (ey - panel.top - 8) / 1.2,
+      (panel.top + panel.height - ey - 8) / 1.2)
+    const sourceRadius = Math.min(38, room.height * .22, sy - room.top - 5, bottom - sy - 5)
+    const direction = towardsRight ? 1 : -1
+    // Both ends overlap their real surfaces; room clipping preserves the
+    // original interior while removing the detached, flat-ended band.
+    const start = sx - direction * 14, end = ex + direction * 28
+    const path = `M${start} ${sy-sourceRadius*.76} C${sx+direction*gap*.18} ${sy-sourceRadius*1.08} ${ex-direction*gap*.28} ${ey-receivingRadius*.92} ${end} ${ey-receivingRadius*.68} Q${end+direction*12} ${ey} ${end} ${ey+receivingRadius*.72} C${ex-direction*gap*.3} ${ey+receivingRadius*1.1} ${sx+direction*gap*.22} ${sy+sourceRadius*.9} ${start} ${sy+sourceRadius*.8} Q${start-direction*10} ${sy} ${start} ${sy-sourceRadius*.76}Z`
     return {
       axis: 'horizontal', source: { x: sx, y: sy }, edge: { x: ex, y: ey },
-      reflection: { x: towardsRight ? 0 : panel.width, y: ey - panel.top, radius: r },
-      strength: Math.min(1, (gap - 8) / 16, (300 - gap) / 60),
-      path: `M${sx} ${sy-r} C${mx} ${sy-r} ${mx} ${ey-r*.8} ${ex} ${ey-r*.8} L${ex} ${ey+r*.8} C${mx} ${ey+r*.8} ${mx} ${sy+r} ${sx} ${sy+r}Z`,
+      reflection: { x: towardsRight ? 0 : panel.width, y: ey - panel.top, radius: receivingRadius },
+      strength: Math.min(1, (gap - 8) / 16), path,
     }
   }
   const gap = panel.top - bottom

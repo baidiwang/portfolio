@@ -16,7 +16,7 @@ for(const entry of windows) for(const project of entry.projects) {
 }
 assert.ok(existsSync('public'+windows.find(w=>w.article).article.media.src+'.webp'))
 const rect=(entry,world)=>({left:world.left+entry.rect.x/1536*world.width,top:world.top+entry.rect.y/1024*world.height,width:entry.rect.w/1536*world.width,height:entry.rect.h/1024*world.height})
-for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:1920,height:900}]) {
+for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:1920,height:900},{width:1920,height:1080}]) {
   const height=viewport.height>800 && viewport.width===1440?776:viewport.height-44
   const world={left:(viewport.width-height*1.5)/2,top:viewport.height-height,width:height*1.5,height}
   for(const entry of windows) {
@@ -29,6 +29,10 @@ for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:19
     assert.equal(light.edge.x,west?panel.left:panel.left+panel.width)
     assert.equal(light.reflection.x,west?0:panel.width)
     assert.ok(light.strength>.5)
+    assert.ok(light.reflection.y-light.reflection.radius*1.2>=8-.001,
+      entry.id+' receiving patch must not be clipped above the panel')
+    assert.ok(light.reflection.y+light.reflection.radius*1.2<=panel.height-8+.001,
+      entry.id+' receiving patch must not be clipped below the panel')
     const shade=projectShade(room,viewport.width,viewport.height)
     assert.ok(shade.includes(`H${room.left+room.width}V${room.top+room.height}`))
     assert.deepEqual(projectRoomFrame(world,room,viewport),{x:0,y:0,contextHeight:viewport.height})
@@ -61,3 +65,19 @@ for(const viewport of [{width:390,height:844},{width:375,height:568},{width:320,
 }
 assert.equal(projectLightLink({left:-300,top:100,width:100,height:100},{left:200,top:100,width:400,height:500},{width:1440,height:900},false),null)
 console.log('Shared viewer checks passed: all deep links/media/order, six-room mirrored light, native-scale framing, 28% context, short/tablet layouts, expanded-light cleanup.')
+
+// Production Pocket bounds: the old room-centre anchor put the receiving
+// patch above the 1920x1080 panel. Preserve both actual layout rectangles.
+for (const [room,panel,viewport] of [
+  [{left:876.8671875,top:227.0625,width:331.921875,height:124.28125},{left:162.71875,top:155.81640625,width:614.875,height:588.3671875},{width:1440,height:900}],
+  [{left:1169.421875,top:181.59375,width:443.1328125,height:165.921875},{left:216.953125,top:244.85546875,width:760,height:590.2890625},{width:1920,height:1080}],
+  [{left:1562.1953125,top:229.40625,width:597.1171875,height:223.578125},{left:289.2734375,top:424.85546875,width:760,height:590.2890625},{width:2560,height:1440}],
+]) {
+  const light=projectLightLink(room,panel,viewport,false)
+  assert.ok(light)
+  assert.equal(projectLightLink(room,{...panel,width:0,height:0},viewport,false),null,'Closed-dialog bounds must not produce invalid negative-radius SVG')
+  assert.ok(light.source.y>room.top && light.source.y<room.top+room.height)
+  assert.ok(light.reflection.y-light.reflection.radius*1.2>=8-.001)
+  assert.ok(light.reflection.y+light.reflection.radius*1.2<=panel.height-8+.001)
+}
+console.log('Measured production light anchors keep the complete receiving patch inside Pocket panels, without removing light across the measured 513px wide-screen gap.')
