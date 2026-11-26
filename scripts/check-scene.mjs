@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 const bundle = await build({
   stdin: {
     contents:
-      "export { createScene } from './src/scene/engine'; export { windows, windowFromHash, windowOrder } from './src/scene/projects'; export { rooms, roomFit } from './src/scene/rooms'; export { roomObjects } from './src/scene/roomObjects'; export { createVisitMotion } from './src/scene/visitMotion'; export { sceneControlPlacement } from './src/scene/sceneControls'",
+      "export { createScene } from './src/scene/engine'; export { windows, windowFromHash, windowOrder } from './src/scene/projects'; export { rooms, roomFit } from './src/scene/rooms'; export { roomObjects } from './src/scene/roomObjects'; export { createVisitMotion } from './src/scene/visitMotion'; export { sceneControlPlacement } from './src/scene/sceneControls'; export { pocketStreetShade, pocketLightLink, pocketRoomPan } from './src/scene/pocketStreetGeometry'",
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -24,9 +24,77 @@ const {
   roomObjects,
   createVisitMotion,
   sceneControlPlacement,
+  pocketStreetShade,
+  pocketLightLink,
+  pocketRoomPan,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`
 )
+// The only opening must expose Pocket's real room, never a neighboring window.
+for (const [width, height, world] of [
+  [1440, 900, { left: 138, top: 124, width: 1164, height: 776 }],
+  [1280, 600, { left: 223, top: 44, width: 834, height: 556 }],
+  [1920, 1080, { left: 183, top: 44, width: 1554, height: 1036 }],
+]) {
+  const project = windows.find((entry) => entry.id === 'pocket')
+  assert.equal(project.scene, 'sofa')
+  const room = {
+    left: world.left + (project.rect.x / 1536) * world.width,
+    top: world.top + (project.rect.y / 1024) * world.height,
+    width: (project.rect.w / 1536) * world.width,
+    height: (project.rect.h / 1024) * world.height,
+  }
+  const values = pocketStreetShade(room, width, height)
+    .match(/-?\d+(?:\.\d+)?/g)
+    .map(Number)
+  assert.deepEqual(values.slice(0, 5), [0, 0, width, height, 0])
+  const [left, top, right, bottom] = values.slice(5)
+  assert.ok(
+    Math.abs(left - room.left) < 0.001 && Math.abs(top - room.top) < 0.001,
+  )
+  assert.ok(
+    Math.abs(right - room.left - room.width) < 0.001 &&
+      Math.abs(bottom - room.top - room.height) < 0.001,
+  )
+  for (const other of windows.filter((entry) => entry !== project)) {
+    const x =
+      world.left + ((other.rect.x + other.rect.w / 2) / 1536) * world.width
+    const y =
+      world.top + ((other.rect.y + other.rect.h / 2) / 1024) * world.height
+    assert.ok(
+      x < left || x > right || y < top || y > bottom,
+      'Every other project room must remain under the same dimming wash',
+    )
+  }
+}
+assert.equal(
+  pocketStreetShade({ left: -20, top: -10, width: 100, height: 80 }, 300, 200),
+  'M0 0H300V200H0Z M0 0H80V70H0Z',
+)
+console.log('Pocket live-room dimming registration and resize checks passed.')
+// A partly clipped tablet room needs the same native pan as an offscreen room.
+assert.equal(pocketRoomPan({ left: 756, top: 240, width: 340, height: 128 }, 768), 542)
+assert.equal(pocketRoomPan({ left: 333, top: 240, width: 340, height: 128 }, 768), 0)
+assert.equal(pocketRoomPan({ left: -30, top: 240, width: 220, height: 84 }, 390), -115)
+assert.equal(pocketRoomPan({ left: 876, top: 227, width: 332, height: 124 }, 1440), 0)
+// Spill and reflection share the true room/panel edge; no link through overlaps.
+const litRoom = { left: 877, top: 227, width: 332, height: 124 }
+const litPanel = { left: 163, top: 195, width: 615, height: 510 }
+const reflected = pocketLightLink(litRoom, litPanel, { width: 1440, height: 900 }, false)
+assert.equal(reflected.axis, 'horizontal')
+assert.equal(reflected.source.x, litRoom.left + 2)
+assert.equal(reflected.edge.x, litPanel.left + litPanel.width)
+assert.ok(reflected.reflection.y > 0 && reflected.reflection.y < litPanel.height)
+assert.ok(reflected.reflection.radius * 2 < litRoom.height)
+assert.equal(pocketLightLink(litRoom, litPanel, { width: 1440, height: 900 }, true), null)
+assert.equal(pocketLightLink(litRoom, { ...litPanel, width: 750 }, { width: 1440, height: 900 }, false), null)
+assert.equal(pocketLightLink(litRoom, { ...litPanel, width: 300 }, { width: 1440, height: 900 }, false), null)
+assert.equal(pocketLightLink({ ...litRoom, left: 500 }, litPanel, { width: 390, height: 844 }, false), null)
+const sheetLink = pocketLightLink({ left: 190, top: 180, width: 150, height: 100 }, { left: 0, top: 330, width: 390, height: 514 }, { width: 390, height: 844 }, false)
+assert.equal(sheetLink.axis, 'vertical')
+assert.equal(sheetLink.edge.y, 330)
+assert.equal(sheetLink.source.y, 278)
+console.log('Pocket reflected-light anchors, overlap, expanded-sheet, and offscreen checks passed.')
 for (const [width, world] of [
   [1440, { left: 138, right: 1302, top: 124, height: 776 }],
   [1920, { left: 183, right: 1737, top: 44, height: 1036 }],

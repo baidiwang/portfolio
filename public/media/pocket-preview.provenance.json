@@ -1,0 +1,21 @@
+{
+  "audioTracks" : 1,
+  "authorization" : "User chose a continuous single-phone portrait preview; complete original remains accessible.",
+  "crop" : {
+    "height" : 664,
+    "width" : 320,
+    "x" : 480,
+    "y" : 28
+  },
+  "posterSourceSeconds" : 17.800000000000001,
+  "preparation" : "macOS AVFoundation; translation only, no scaling or added frames.",
+  "previewEndSeconds" : 18,
+  "previewStartSeconds" : 14,
+  "source" : "public\/media\/pocket.mp4",
+  "sourceDimensions" : [
+    1280,
+    720
+  ],
+  "sourceDurationSeconds" : 50,
+  "sourceSHA256" : "64e98f3bb1ee5c5a20eae4a9cce0934080af6da30058367150973940aa0a9065"
+}

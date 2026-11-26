@@ -16,6 +16,8 @@ npm run check
 
 All six windows open a single MetroCard over the illustrated neighborhood. It arrives from the selected window, swipes through a visible reader, then turns/expands and reveals the reading inside the same rounded card. Click/tap or Enter runs the same scan; short drags cancel. Covers retain their room thumbnail and introduction. Manrope now handles all project headings; Henny Penny remains only on the homepage name. The shared `--window-gold` token also supplies the site's text-selection yellow. See [metro-card-stack.md](docs/metro-card-stack.md) for the current contract. Local `/?study=pass&project=lily` shares the card implementation; its comparison wrapper is development-only. The direct stacked-card flip and room-object/vignette experiment are retired. Historical illustration provenance remains in [room-object-motion.md](docs/room-object-motion.md).
 
+Pocket opens a compact navy viewer over the existing live street, keeping its mapped sofa room bright. Desktop aligns the phone and description over the opposite building; narrow screens use an expandable navy bottom sheet. A short, soft room-origin reflection links the window and facing panel edge only when a real gap exists. The existing preview is a keyboard-accessible play/pause target; Watch full demo opens the original recording with native controls. Close/Escape restores lighting and Pocket focus. Other projects retain MetroCard. See [pocket-responsive-viewer.md](docs/pocket-responsive-viewer.md) for behavior, validation and release workflow.
+
 ## Content
 
 - `src/content.ts` remains the source for the existing verified project copy, project links, media, personal links, and résumé.
