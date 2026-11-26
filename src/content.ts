@@ -49,6 +49,7 @@ export type Project = {
 }
 
 export type OtherProject = {
+  media?: ProjectMedia
   id: string
   title: string
   kind: string
@@ -230,6 +231,7 @@ export const otherProjects: OtherProject[] = [
     highlight: 'I made the calls on chart type, colour and hierarchy',
     title: 'Data Visualization at Axios',
     kind: 'Data Visualization Engineer · Axios',
+    media: { src: '/media/axios-map', width: 720, height: 606, still: true, alt: 'An Axios map showing percentage change in population of U.S. cities, with map credit to Baidi Wang/Axios.' },
     oneLiner:
       'Interactive D3 graphics, Datawrapper charts and Illustrator illustrations for Axios news stories. I made the calls on chart type, colour and hierarchy, working within Axios’s design system.',
     stack: [

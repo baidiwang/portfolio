@@ -738,3 +738,5 @@ assert.equal(
   'Unmount must remove the smoke camera listener',
 )
 console.log('Chimney camera registration and time-based smoke checks passed.')
+
+await import('./check-project-viewer.mjs')

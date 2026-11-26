@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent } from 'react'
 import { createScene } from './scene/engine'
 import type { SceneController } from './scene/engine'
@@ -6,19 +6,10 @@ import { contact, windows, windowFromHash } from './scene/projects'
 import type { WindowProject } from './scene/projects'
 import { useSnowAmbience } from './scene/useSnowAmbience'
 import { roomImageStyle } from './scene/rooms'
-import { MetroVisit } from './scene/MetroVisit'
 import { sceneControlPlacement } from './scene/sceneControls'
 
-import { PocketStreetViewer } from './scene/PocketStreetViewer'
-import { PocketFullPlayer } from './scene/PocketFullPlayer'
-
-const PresentationStudies = import.meta.env.DEV
-  ? lazy(() =>
-      import('./scene/PresentationStudies').then((module) => ({
-        default: module.PresentationStudies,
-      })),
-    )
-  : undefined
+import { SceneProjectViewer } from './scene/SceneProjectViewer'
+import { ProjectDemoPlayer } from './scene/ProjectDemoPlayer'
 
 const preview = import.meta.env.DEV
   ? new URLSearchParams(location.search)
@@ -68,19 +59,14 @@ function Icon({
 }
 
 export default function App() {
-  if (new URLSearchParams(location.search).get('pocketDemo') === 'full')
-    return <PocketFullPlayer project={windows.find((entry) => entry.id === 'pocket')!.projects[0]} />
-  if (PresentationStudies && preview.has('study'))
-    return (
-      <Suspense fallback={<p>Loading preview…</p>}>
-        <PresentationStudies />
-      </Suspense>
-    )
+  const query = new URLSearchParams(location.search)
+  const demoId = query.get('demo') ?? (query.get('pocketDemo') === 'full' ? 'pocket' : null)
+  const project = windows.flatMap((entry) => entry.projects).find((entry) => entry.id === demoId)
+  if (project) return <ProjectDemoPlayer project={project} />
   return <Portfolio />
 }
 
 function Portfolio() {
-  const roomPrototype = preview.get('rooms') !== 'metro'
   const scene = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const home = useRef<HTMLElement>(null)
@@ -102,7 +88,6 @@ function Portfolio() {
   const [copyFallback, setCopyFallback] = useState(false)
   const [wing, setWing] = useState(0)
   const [ready, setReady] = useState(false)
-  const livePocket = roomPrototype && selected?.id === 'pocket'
   const announce = useCallback((text: string) => {
     setMessage(text)
     clearTimeout(toastTimer.current)
@@ -148,8 +133,8 @@ function Portfolio() {
     }
   }, [announce])
   useEffect(() => {
-    controller.current?.setRunning(!paused && (!selected || livePocket))
-  }, [paused, selected, livePocket])
+    controller.current?.setRunning(!paused)
+  }, [paused])
   useEffect(() => {
     controller.current?.setActive(active)
   }, [active])
@@ -230,16 +215,6 @@ function Portfolio() {
   const openProject = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (
-      pointer.current === 'touch' &&
-      armed !== index &&
-      event.detail !== 0 &&
-      !(roomPrototype && windows[index].id === 'pocket')
-    ) {
-      setArmed(index)
-      setActive(index)
-      return
-    }
     setArmed(null)
     setActive(index)
     returnFocus.current = event.currentTarget
@@ -248,7 +223,7 @@ function Portfolio() {
     setSelected(windows[index])
   }
   const closeProject = () => {
-    returningFromRoom.current = roomPrototype && selected?.id === 'pocket'
+    returningFromRoom.current = true
     if (cameFromHome.current) {
       cameFromHome.current = false
       history.back()
@@ -263,11 +238,6 @@ function Portfolio() {
     returnFocus.current = scene.current!.querySelector<HTMLAnchorElement>(
       `[data-window="${index}"]`,
     )
-    returnFocus.current?.scrollIntoView({
-      block: 'nearest',
-      inline: 'center',
-      behavior: 'instant',
-    })
     setActive(index)
     setSelected(project)
   }
@@ -362,7 +332,7 @@ function Portfolio() {
             {windows.map((project, index) => (
               <div
                 key={project.id}
-                className={`room ${active === index ? 'is-active' : ''} ${index < 3 ? 'room--west' : 'room--east'} ${index === 0 ? 'room--intro' : ''} ${roomPrototype && project.id === 'pocket' ? 'room--pocket' : ''}`}
+                className={`room ${active === index ? 'is-active' : ''} ${index < 3 ? 'room--west' : 'room--east'} ${index === 0 ? 'room--intro' : ''}`}
                 style={roomStyle(index)}
                 onMouseEnter={() => {
                   controller.current?.setActive(index, true)
@@ -432,9 +402,7 @@ function Portfolio() {
                         ?.scrollIntoView({
                           block: 'nearest',
                           inline:
-                            roomPrototype && project.id === 'pocket'
-                              ? 'nearest'
-                              : 'center',
+                            'center',
                         })
                   }}
                   onBlur={() => {
@@ -445,9 +413,7 @@ function Portfolio() {
                   <span className="room-caption">
                     <strong>{project.title}</strong>
                     <span className="caption-description">
-                      {roomPrototype && project.id === 'pocket'
-                        ? 'View project'
-                        : project.caption}
+                      {project.caption}
                     </span>
                   </span>
                 </a>
@@ -588,28 +554,8 @@ function Portfolio() {
           {message}
         </div>
       </main>
-      {selected && roomPrototype && selected.id === 'pocket' ? (
-        <PocketStreetViewer
-            selected={selected}
-            motion={!paused}
-            onClose={closeProject}
-            sceneRoot={scene}
-        />
-      ) : (
-        selected && (
-          <MetroVisit
-            selected={selected}
-            motion={!paused}
-            onClose={closeProject}
-            onNext={nextProject}
-            origin={() =>
-              scene.current
-                ?.querySelector(`[data-window="${windows.indexOf(selected)}"]`)
-                ?.getBoundingClientRect()
-            }
-          />
-        )
-      )}
+      {selected && <SceneProjectViewer key={selected.id} selected={selected} motion={!paused} onClose={closeProject} onNext={nextProject} sceneRoot={scene} />}
+
     </>
   )
 }
