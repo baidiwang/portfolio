@@ -17,7 +17,6 @@ export type LightConnection = {
   source: { x: number; y: number }
   edge: { x: number; y: number }
   reflection: { x: number; y: number; radius: number }
-  path: string
   strength: number
 }
 
@@ -47,27 +46,20 @@ export function projectLightLink(room: ScreenRect, panel: ScreenRect, viewport: 
     const receivingRadius = Math.min(desiredRadius,
       (ey - panel.top - 8) / 1.2,
       (panel.top + panel.height - ey - 8) / 1.2)
-    const sourceRadius = Math.min(38, room.height * .22, sy - room.top - 5, bottom - sy - 5)
-    const direction = towardsRight ? 1 : -1
-    // Both ends overlap their real surfaces; room clipping preserves the
-    // original interior while removing the detached, flat-ended band.
-    const start = sx - direction * 14, end = ex + direction * 28
-    const path = `M${start} ${sy-sourceRadius*.76} C${sx+direction*gap*.18} ${sy-sourceRadius*1.08} ${ex-direction*gap*.28} ${ey-receivingRadius*.92} ${end} ${ey-receivingRadius*.68} Q${end+direction*12} ${ey} ${end} ${ey+receivingRadius*.72} C${ex-direction*gap*.3} ${ey+receivingRadius*1.1} ${sx+direction*gap*.22} ${sy+sourceRadius*.9} ${start} ${sy+sourceRadius*.8} Q${start-direction*10} ${sy} ${start} ${sy-sourceRadius*.76}Z`
     return {
       axis: 'horizontal', source: { x: sx, y: sy }, edge: { x: ex, y: ey },
       reflection: { x: towardsRight ? 0 : panel.width, y: ey - panel.top, radius: receivingRadius },
-      strength: Math.min(1, (gap - 8) / 16), path,
+      strength: Math.min(1, (gap - 8) / 16),
     }
   }
   const gap = panel.top - bottom
-  if (gap < 8 || gap > 130) return null
+  if (gap < 0) return null
   const x = Math.max(panel.left + 40, Math.min(panelRight - 40, room.left + room.width / 2))
   if (x < room.left || x > right) return null
-  const r = Math.min(58, room.width * .25), my = (bottom + panel.top) / 2
+  const r = Math.min(72, room.width * .33)
   return {
     axis: 'vertical', source: { x, y: bottom }, edge: { x, y: panel.top },
-    reflection: { x: x - panel.left, y: 0, radius: r }, strength: Math.min(.45,(gap-8)/24),
-    path: `M${x-r} ${bottom} C${x-r} ${my} ${x-r*.85} ${my} ${x-r*.85} ${panel.top} L${x+r*.85} ${panel.top} C${x+r*.85} ${my} ${x+r} ${my} ${x+r} ${bottom}Z`,
+    reflection: { x: x - panel.left, y: 0, radius: r }, strength: .85,
   }
 }
 

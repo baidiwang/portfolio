@@ -10,9 +10,11 @@ assert.deepEqual(windows.find(w=>w.id==='ai-projects').projects.map(p=>p.id),['l
 assert.deepEqual(windows.find(w=>w.id==='games').projects.map(p=>p.id),['little-helper','desol'])
 assert.equal(xrExperiments.links.length,2)
 for(const entry of windows) for(const project of entry.projects) {
-  assert.ok(project.media.width>0 && project.media.height>0)
-  assert.ok(existsSync('public'+project.media.src+'.jpg'))
-  for(const format of project.media.formats??['webm','mp4']) assert.ok(existsSync('public'+project.media.src+'.'+format))
+  for (const media of [project.media, project.previewMedia].filter(Boolean)) {
+    assert.ok(media.width > 0 && media.height > 0)
+    assert.ok(existsSync('public' + media.src + '.jpg'))
+    for (const format of media.formats ?? ['webm', 'mp4']) assert.ok(existsSync('public' + media.src + '.' + format))
+  }
 }
 assert.ok(existsSync('public'+windows.find(w=>w.article).article.media.src+'.webp'))
 const rect=(entry,world)=>({left:world.left+entry.rect.x/1536*world.width,top:world.top+entry.rect.y/1024*world.height,width:entry.rect.w/1536*world.width,height:entry.rect.h/1024*world.height})

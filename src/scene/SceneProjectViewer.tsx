@@ -4,8 +4,8 @@ import type { Project } from '../content'
 import { windows, windowOrder, xrExperiments } from './projects'
 import type { WindowProject } from './projects'
 import { createVisitMotion } from './visitMotion'
-import { projectLightLink, projectRoomFrame, projectShade } from './projectViewerGeometry'
-import { RoomLightSpill, PanelReflectedLight } from './RoomLightConnection'
+import { projectLightLink, projectRoomFrame } from './projectViewerGeometry'
+import { RoomShade, PanelReflectedLight } from './RoomLightConnection'
 import type { RoomLightState } from './RoomLightConnection'
 import { SceneProjectMedia } from './SceneProjectMedia'
 import './room-project-viewer.css'
@@ -34,9 +34,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
   const modal = useRef<HTMLDialogElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
-  const close = useRef<HTMLButtonElement>(null)
-  const shade = useRef<SVGSVGElement>(null)
-  const cutout = useRef<SVGPathElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const enabled = useRef(motion)
   const leaving = useRef(false)
   const transitions = useRef<ReturnType<typeof createVisitMotion> | null>(null)
@@ -48,13 +46,16 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
   const article = selected.article
   const west = selected.rect.x < 768
   const isPocket = project?.id === 'pocket'
-  const media = isPocket ? { ...project.media, src: '/media/pocket-preview', width: 320, height: 664, formats: ['mp4'] as ['mp4'] } : project?.media ?? article?.media
+  const media = project?.previewMedia ?? project?.media ?? article?.media
   const summary = project?.oneLiner ?? selected.description
+  useLayoutEffect(() => {
+    scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [project?.id, selected.id])
   const position = windowOrder.indexOf(windows.indexOf(selected))
 
   useLayoutEffect(() => { enabled.current = motion }, [motion])
   useLayoutEffect(() => {
-    const sync = () => { pauseMedia(modal.current); setProjectIndex(indexFromHash(selected)); scroll.current?.scrollTo({ top: 0, behavior: 'instant' }) }
+    const sync = () => { pauseMedia(modal.current); setProjectIndex(indexFromHash(selected)) }
     window.addEventListener('hashchange', sync)
     window.addEventListener('popstate', sync)
     return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync) }
@@ -84,14 +85,12 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
         if (moved) root.parentElement!.dispatchEvent(new Event('scroll'))
         bounds = room.getBoundingClientRect()
       }
-      shade.current!.setAttribute('viewBox', `0 0 ${viewport.width} ${viewport.height}`)
-      cutout.current!.setAttribute('d', projectShade(bounds, viewport.width, viewport.height))
       const panel = card.current!.getBoundingClientRect()
       setGeometry({ room: bounds, panel, viewport })
       const connection = projectLightLink(bounds,panel,viewport,expanded && viewport.width <= 1000)
       setLight((previous) => connection ? { geometry: connection, visible: true } : { ...previous, visible: false })
       const focused = document.activeElement as HTMLElement | null
-      if (modal.current!.open && !leaving.current && (!focused || !modal.current!.contains(focused) || !focused.getClientRects().length)) close.current!.focus({ preventScroll: true })
+      if (modal.current!.open && !leaving.current && (!focused || !modal.current!.contains(focused) || !focused.getClientRects().length)) heading.current!.focus({ preventScroll: true })
       } finally { measuring = false }
     }
     const observer = new ResizeObserver(measure)
@@ -116,7 +115,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
     const manager = createVisitMotion({ hidden: () => document.hidden, reduced: () => !enabled.current || matchMedia('(prefers-reduced-motion: reduce)').matches })
     transitions.current = manager
     dialog.showModal()
-    close.current!.focus({ preventScroll: true })
+    heading.current!.focus({ preventScroll: true })
     manager.track(dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out', fill: 'both' }), () => { dialog.style.opacity = '1' })
     const hidden = () => { if (document.hidden) pauseMedia(dialog); manager.sync() }
     document.addEventListener('visibilitychange', hidden)
@@ -143,7 +142,6 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
     pauseMedia(modal.current)
     setProjectIndex(index)
     history.replaceState(history.state, '', `#${selected.projects[index].id}`)
-    scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
   }
   const links = project ? [
     project.links.live && { href: project.links.live, label: isPocket ? 'Visit project' : project.links.liveLabel ?? 'Visit project' },
@@ -158,20 +156,19 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
       if (event.key !== 'Tab') return
       const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, a[href], summary, video[controls]')).filter((node) => !node.closest('[inert]') && !node.hasAttribute('disabled') && node.tabIndex >= 0 && node.getClientRects().length > 0)
       const first = controls[0], last = controls[controls.length - 1]
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }}>
-    <svg ref={shade} className="scene-viewer-shade" aria-hidden="true" focusable="false"><path ref={cutout} fill="#071329" fillOpacity=".85" fillRule="evenodd" /></svg>
-    <RoomLightSpill light={light} room={geometry.room} viewport={geometry.viewport} />
+    <RoomShade light={light} room={geometry.room} viewport={geometry.viewport} />
     <div ref={card} className="scene-viewer-panel">
       <PanelReflectedLight light={light} panel={geometry.panel} />
       <header className="scene-viewer-header">
-        <div className="scene-viewer-heading"><h2 id="scene-project-title">{selected.title}</h2>{isPocket && <p>Independent project · Design &amp; development</p>}</div>
+        <div className="scene-viewer-heading"><h2 ref={heading} tabIndex={-1} id="scene-project-title">{selected.title}</h2>{isPocket && <p>Independent project · Design &amp; development</p>}</div>
         <div className="scene-viewer-controls">
-          <button className="scene-viewer-expand" aria-expanded={expanded} aria-controls="scene-project-scroll" onClick={() => { setExpanded((value) => !value); scroll.current?.scrollTo({ top: 0, behavior: 'instant' }) }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={expanded ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} /></svg>{expanded ? 'Collapse' : 'Expand'}
+          <button className="scene-viewer-expand" aria-label={expanded ? 'Collapse' : 'Expand'} aria-expanded={expanded} aria-controls="scene-project-scroll" onClick={() => { setExpanded((value) => !value); scroll.current?.scrollTo({ top: 0, behavior: 'instant' }) }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={expanded ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'} /></svg><span>{expanded ? 'Collapse' : 'Expand'}</span>
           </button>
-          <button ref={close} className="scene-viewer-close" aria-label="Close project" onClick={leave}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+          <button className="scene-viewer-close" aria-label="Close project" onClick={leave}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
         </div>
         {selected.projects.length > 1 && <div className="scene-project-tabs" role="tablist" aria-label="Projects in this room">{selected.projects.map((entry, index) => <button key={entry.id} id={`tab-${entry.id}`} role="tab" aria-selected={projectIndex === index} aria-controls="scene-project-entry" tabIndex={projectIndex === index ? 0 : -1}
           onClick={() => selectProject(index)} onKeyDown={(event) => {
@@ -183,7 +180,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
           }}>{entry.title}</button>)}</div>}
       </header>
       <div ref={scroll} id="scene-project-scroll" className="scene-viewer-body">
-        <section id="scene-project-entry" aria-label={project?.title ?? article?.title} role={selected.projects.length > 1 ? 'tabpanel' : undefined} aria-labelledby={selected.projects.length > 1 ? `tab-${project.id}` : undefined}>
+        <section data-portrait={media && media.height > media.width} style={media && { '--media-ratio': media.width / media.height } as React.CSSProperties} id="scene-project-entry" aria-label={project?.title ?? article?.title} role={selected.projects.length > 1 ? 'tabpanel' : undefined} aria-labelledby={selected.projects.length > 1 ? `tab-${project.id}` : undefined}>
           {selected.projects.length > 1 && <h3 className="scene-entry-title">{project.title}</h3>}
           <div className="scene-project-composition" data-portrait={media && media.height > media.width}>
             <p className="scene-project-description">{summary}</p>

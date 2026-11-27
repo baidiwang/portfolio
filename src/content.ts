@@ -41,6 +41,7 @@ export type Project = {
   stack: string[]
   links: ProjectLinks
   media: ProjectMedia
+  previewMedia?: ProjectMedia
   /** One sentence about a key decision, rendered in red ink. */
   decision?: string
   /** A key phrase from `body` (or `oneLiner`), swiped with the highlighter
@@ -111,6 +112,10 @@ export const featuredProjects: Project[] = [
     links: {
       live: 'https://pocket-prototype.vercel.app/',
       liveLabel: 'Explore Pocket',
+    },
+    previewMedia: {
+      src: '/media/pocket-preview', width: 320, height: 664, formats: ['mp4'],
+      alt: 'A portrait preview of the Pocket iOS prototype.',
     },
     media: {
       src: '/media/pocket',
@@ -193,6 +198,11 @@ export const featuredProjects: Project[] = [
       'Claude API',
     ],
     links: { code: 'https://github.com/baidiwang/breadcrumb' },
+    // The complete desktop GIF, framed around the toaster and its prompt.
+    previewMedia: {
+      src: '/media/breadcrumb-preview', width: 370, height: 260, formats: ['mp4'],
+      alt: 'The Breadcrumb desktop toaster opens a “Where was I?” reminder.',
+    },
     media: {
       src: '/media/breadcrumb',
       width: 720,
