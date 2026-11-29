@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import type { Project } from '../content'
 import { windows, windowOrder, xrExperiments } from './projects'
 import type { WindowProject } from './projects'
 import { createVisitMotion } from './visitMotion'
@@ -15,14 +14,6 @@ function Arrow({ direction = 'external' }: { direction?: 'previous' | 'next' | '
 }
 const pauseMedia = (root: HTMLElement | null) => root?.querySelectorAll('video').forEach((player) => player.pause())
 const indexFromHash = (entry: WindowProject) => Math.max(0, entry.projects.findIndex((project) => `#${project.id}` === location.hash))
-
-function ProjectBody({ project }: { project: Project }) {
-  return <>
-    {project.body?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-    <p>{project.kind}</p>
-    <ul className="scene-project-stack" aria-label="Tools and technologies">{project.stack.map((tool) => <li key={tool}>{tool}</li>)}</ul>
-  </>
-}
 
 export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoot }: {
   selected: WindowProject
@@ -47,7 +38,8 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
   const west = selected.rect.x < 768
   const isPocket = project?.id === 'pocket'
   const media = project?.previewMedia ?? project?.media ?? article?.media
-  const summary = project?.oneLiner ?? selected.description
+  const entry = project ?? article!
+  const summary = entry.oneLiner
   useLayoutEffect(() => {
     scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
   }, [project?.id, selected.id])
@@ -85,6 +77,8 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
         if (moved) root.parentElement!.dispatchEvent(new Event('scroll'))
         bounds = room.getBoundingClientRect()
       }
+      // Resolve the room anchor before sampling the receiving edge for the light.
+      card.current!.style.setProperty('--room-top', `${bounds.top}px`)
       const panel = card.current!.getBoundingClientRect()
       setGeometry({ room: bounds, panel, viewport })
       const connection = projectLightLink(bounds,panel,viewport,expanded && viewport.width <= 1000)
@@ -154,7 +148,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
     onClick={(event) => { if (event.target === event.currentTarget) leave() }}
     onKeyDown={(event) => {
       if (event.key !== 'Tab') return
-      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, a[href], summary, video[controls]')).filter((node) => !node.closest('[inert]') && !node.hasAttribute('disabled') && node.tabIndex >= 0 && node.getClientRects().length > 0)
+      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, a[href], video[controls]')).filter((node) => !node.closest('[inert]') && !node.hasAttribute('disabled') && node.tabIndex >= 0 && node.getClientRects().length > 0)
       const first = controls[0], last = controls[controls.length - 1]
       if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
@@ -184,17 +178,18 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
           {selected.projects.length > 1 && <h3 className="scene-entry-title">{project.title}</h3>}
           <div className="scene-project-composition" data-portrait={media && media.height > media.width}>
             <p className="scene-project-description">{summary}</p>
+            <section className="scene-project-intro" aria-label={`Introduction to ${entry.title}`}>
+              {entry.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {project?.role && <p className="scene-project-role">{isPocket ? 'iOS · In development' : project.role}</p>}
+            </section>
             {media && <SceneProjectMedia key={media.src} media={media} preview={isPocket} title={project?.title ?? article!.title} />}
             <div className="scene-project-actions">
-              {project?.role && <p className="scene-project-role">{isPocket ? 'iOS · In development' : project.role}</p>}
               {project && <a className="scene-primary-action" href={isPocket ? '/?pocketDemo=full#pocket' : `/?demo=${project.id}#${project.id}`} target="_blank" rel="noopener noreferrer" onClick={() => pauseMedia(modal.current)}>Watch full demo<Arrow /></a>}
               {links.map((link) => <a key={link.href} className="scene-project-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<Arrow /></a>)}
               {article?.href && <a className="scene-primary-action" href={article.href} target="_blank" rel="noopener noreferrer">Explore the graphics<Arrow /></a>}
             </div>
           </div>
-          <details key={project?.id ?? article?.id} className="scene-project-details"><summary>About this project<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 12h14" /><path className="scene-details-plus" d="M12 5v14" /></svg></summary>
-            {project ? <ProjectBody project={project} /> : article && <><p>{article.oneLiner}</p><p>{article.kind}</p><ul className="scene-project-stack" aria-label="Tools and technologies">{article.stack?.map((tool) => <li key={tool}>{tool}</li>)}</ul></>}
-          </details>
+          {entry.stack?.length ? <ul className="scene-project-stack" aria-label="Tools and technologies">{entry.stack.map((tool) => <li key={tool}>{tool}</li>)}</ul> : null}
         </section>
         {selected.id === 'games' && <aside className="scene-xr-links" aria-label="XR experiments"><h3>XR experiments</h3>{xrExperiments.links.map((link) => <a className="scene-project-link" key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.title}<Arrow /></a>)}</aside>}
         {onNext && <nav className="scene-viewer-navigation" aria-label="Project navigation">{([-1,1] as const).map((step) => {

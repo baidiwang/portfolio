@@ -34,7 +34,7 @@ export type Project = {
   kind: string
   oneLiner: string
   /** Extra paragraphs merged in from other old categories. */
-  body?: string[]
+  body: string[]
   /** Rendered as "Role: …". Empty strings are not rendered. */
   role: string
   /** Technologies and tools only. Skill tags (e.g. "Interaction Design") don't go here. */
@@ -50,6 +50,7 @@ export type Project = {
 }
 
 export type OtherProject = {
+  body: string[]
   media?: ProjectMedia
   id: string
   title: string
@@ -104,8 +105,8 @@ export const featuredProjects: Project[] = [
     oneLiner:
       'An iOS app that turns photos, doodles, and a few words into a personal world.',
     body: [
-      'I’m independently building Pocket for iOS. My World turns everyday moments into a private world you can return to as it grows. Together, an invitation-only shared world for people close to you, is in development.',
-      'The current native iOS prototype is shown in the demo. An earlier web prototype is also available on the project site.',
+      'I’m building two spaces for Pocket. My World grows as you add to it. Together, still in development, lets you invite someone close to share a world.',
+      'The recording shows the native iOS prototype. The project link opens the earlier web prototype.',
     ],
     role: 'Independent · design + development',
     stack: ['iOS'],
@@ -132,7 +133,7 @@ export const featuredProjects: Project[] = [
     oneLiner:
       'A prototyping platform for testing new Google Play features with real users.',
     body: [
-      'Our team ran a prototyping platform for Google Play. I worked with designers from different product teams, turning their Figma files into working features, motion included, that went in front of real users for testing.',
+      'I worked with designers across Google Ads and Google Japan to turn Figma designs into interactive React prototypes. I built shared MUI components for those screens and connected Firebase so UX researchers could see how people used them.',
     ],
     role: 'UX Engineer (contractor), prototyping team',
     highlight: 'went in front of real users',
@@ -154,7 +155,7 @@ export const featuredProjects: Project[] = [
     oneLiner:
       'A voice-first sales assistant that turns a spoken conversation into notes and follow-up tasks.',
     body: [
-      'Instead of a chat log, Lily shows its work as a live document: transcription streams in, and notes and tasks appear while you talk, so you can see what the agent understood in real time. Audio streams over WebRTC rather than WebSockets, which keeps the conversation feeling live.',
+      'I designed the call screen as a live document. You can read the transcript and check each note or task as Lily creates it. I used WebRTC to stream the audio during the conversation.',
     ],
     role: 'Solo · design + engineering',
     stack: [
@@ -185,7 +186,7 @@ export const featuredProjects: Project[] = [
     oneLiner:
       'A desktop companion for ADHD brains that remembers what you were thinking when your attention drifted.',
     body: [
-      'I built it for myself, because I’d start one task, glance at another, and lose the first one entirely. A small toaster on your desktop drops a marker the moment you switch away, with nothing to type and without ever reading your screen. When you come back, AI rebuilds where you were and the train of thought you left behind.',
+      'I built Breadcrumb for the moment I switch tasks and forget where I left off. A little desktop toaster marks the switch without reading my screen. When I return, it offers a short reminder. A later hackathon experiment explored recalling older work with vector search.',
     ],
     role: 'Solo · design + engineering',
     stack: [
@@ -217,7 +218,7 @@ export const featuredProjects: Project[] = [
     kind: 'AI Hackathon · Art Viewer',
     oneLiner: 'An AI art viewer where your attention is the interface.',
     body: [
-      'Built at an AI hackathon. Linger on a detail of a painting and Look Closer quietly opens the story behind it. Come back to a spot you’ve already explored and it notices, greets you, and tells you something new instead of repeating itself.',
+      'I designed and built Look Closer at an AI hackathon. Linger on a detail in a painting and its story opens. Return to the same spot and the viewer remembers the visit, offering another detail.',
     ],
     role: 'Solo · design + engineering',
     stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'OpenAI API'],
@@ -243,7 +244,10 @@ export const otherProjects: OtherProject[] = [
     kind: 'Data Visualization Engineer · Axios',
     media: { src: '/media/axios-map', width: 720, height: 606, still: true, alt: 'An Axios map showing percentage change in population of U.S. cities, with map credit to Baidi Wang/Axios.' },
     oneLiner:
-      'Interactive D3 graphics, Datawrapper charts and Illustrator illustrations for Axios news stories. I made the calls on chart type, colour and hierarchy, working within Axios’s design system.',
+      'Interactive graphics and visual reporting for the Axios newsroom.',
+    body: [
+      'I chose chart types, colors and visual hierarchy within the Axios design system. My work ranged from interactive D3 graphics to Datawrapper charts and Illustrator illustrations. The map shown here compares population change across U.S. cities.',
+    ],
     stack: [
       'JavaScript',
       'D3.js',
@@ -264,11 +268,14 @@ export const gameProjects: Project[] = [
     title: 'Little Helper',
     kind: 'Narrative Puzzle Game',
     oneLiner:
-      'A narrative puzzle game where you play a spirit, possessing environmental objects to indirectly guide a little girl through space.',
-    role: '', // TODO
+      'A grandmother’s spirit guides her granddaughter through a birthday morning in this 2.5D narrative puzzle game.',
+    // Narrative: the gameplay notes at baidiwang.github.io/memory-system/.
+    // Mirror/drawer sequence: Little_Helper_Unity, Level2Manager. Role: 3c1cee8.
+    body: [
+      'You help by inhabiting ordinary things around the house. Turn a mirror toward a drawer and the cat follows the light. The chain of events ends with a photo album dropping within the girl’s reach.',
+    ],
+    role: 'Game design · Gameplay engineering',
     stack: ['Unity', 'C#'],
-    // TODO: the old "Details" link (baidiwang.github.io/memory-system/) was
-    // removed because it doesn't match this project.
     links: {
       writeup: 'https://medium.com/@WangPortfolio/game-developmet-2cb0240c5d72',
     },
@@ -284,8 +291,11 @@ export const gameProjects: Project[] = [
     title: 'Desol',
     kind: '3D Exploration Game',
     oneLiner:
-      'A third-person desert exploration game where uncertainty is the core mechanic — navigate without a map using environmental wayfinding. Released on Steam.',
-    role: '', // TODO
+      'A third-person exploration game about finding your way across a shifting desert without a map.',
+    body: [
+      'I built the Unity systems that let players navigate by landmarks. Activating a landmark can change a path or reveal a shortcut. I used ScriptableObjects for the data and editor Gizmos so designers and artists could adjust these interactions in the scene.',
+    ],
+    role: 'Gameplay engineer',
     stack: ['Unity', 'C#', 'ScriptableObject'],
     links: {
       live: 'https://store.steampowered.com/app/4666960/desol/',

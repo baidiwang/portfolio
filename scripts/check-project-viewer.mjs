@@ -17,6 +17,11 @@ for(const entry of windows) for(const project of entry.projects) {
   }
 }
 assert.ok(existsSync('public'+windows.find(w=>w.article).article.media.src+'.webp'))
+for (const room of windows) {
+  for (const entry of room.article ? [room.article] : room.projects) {
+    assert.ok(entry.body.some(text => text.trim() && text !== entry.oneLiner), entry.title + ' needs its own introduction')
+  }
+}
 const rect=(entry,world)=>({left:world.left+entry.rect.x/1536*world.width,top:world.top+entry.rect.y/1024*world.height,width:entry.rect.w/1536*world.width,height:entry.rect.h/1024*world.height})
 for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:1920,height:900},{width:1920,height:1080}]) {
   const height=viewport.height>800 && viewport.width===1440?776:viewport.height-44
