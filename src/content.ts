@@ -103,13 +103,13 @@ export const featuredProjects: Project[] = [
     title: 'Pocket',
     kind: 'iOS App · In development',
     oneLiner:
-      'An iOS app that turns photos, doodles, and a few words into a personal world.',
+      'A private world to unwind in, shaped by your everyday moments.',
     body: [
-      'I’m building two spaces for Pocket. My World grows as you add to it. Together, still in development, lets you invite someone close to share a world.',
+      'Your photos, doodles, and words shape My World as it grows with each new moment. Together, still in development, lets you invite others to share a world.',
       'The recording shows the native iOS prototype. The project link opens the earlier web prototype.',
     ],
     role: 'Independent · design + development',
-    stack: ['iOS'],
+    stack: [],
     links: {
       live: 'https://pocket-prototype.vercel.app/',
       liveLabel: 'Explore Pocket',
@@ -268,11 +268,9 @@ export const gameProjects: Project[] = [
     title: 'Little Helper',
     kind: 'Narrative Puzzle Game',
     oneLiner:
-      'A grandmother’s spirit guides her granddaughter through a birthday morning in this 2.5D narrative puzzle game.',
-    // Narrative: the gameplay notes at baidiwang.github.io/memory-system/.
-    // Mirror/drawer sequence: Little_Helper_Unity, Level2Manager. Role: 3c1cee8.
+      'Interact with everyday objects around a young girl’s home to help her discover a surprise left by her late grandmother.',
     body: [
-      'You help by inhabiting ordinary things around the house. Turn a mirror toward a drawer and the cat follows the light. The chain of events ends with a photo album dropping within the girl’s reach.',
+      'I implemented all levels, object interactions, and gameplay code in Unity and C#. My teammate created the art and environments, and we developed the level concepts together.',
     ],
     role: 'Game design · Gameplay engineering',
     stack: ['Unity', 'C#'],

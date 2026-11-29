@@ -55,6 +55,9 @@
 .scene-project-composition { display: flex; flex-direction: column; gap: 18px; }
 .scene-project-description { font-size: clamp(16px,1.35vw,20px); line-height: 1.55; text-wrap: pretty; }
 .scene-entry-title { margin-bottom: 16px; font-size: 21px; font-weight: 600; line-height: 1.35; }
+[data-gameplay-first] .scene-entry-title { margin-bottom: 8px; }
+[data-gameplay-first] .scene-project-composition { gap: 12px; }
+[data-gameplay-first] .scene-project-role { flex: none; }
 .scene-project-composition[data-portrait='true'] .scene-project-description { grid-area: description; }
 .scene-project-composition[data-portrait='true'] .scene-project-media { grid-area: media; }
 .scene-project-composition[data-portrait='true'] .scene-project-actions { grid-area: actions; }
@@ -127,6 +130,11 @@
 }
 
 @media (min-width: 1001px) {
+  .scene-viewer-body:has([data-gameplay-first]) { padding-top: 12px; }
+  [data-gameplay-first] .scene-project-media {
+    max-width: calc(max(232px, 30dvh) * var(--media-ratio));
+  }
+  [data-gameplay-first] .scene-primary-action { margin-top: 0; }
   #scene-project-entry[data-portrait='true'] {
     --phone-height: min(57dvh, 475px);
     display: grid;

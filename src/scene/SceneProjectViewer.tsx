@@ -37,9 +37,17 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
   const article = selected.article
   const west = selected.rect.x < 768
   const isPocket = project?.id === 'pocket'
+  const gameplayFirst = project?.id === 'little-helper'
   const media = project?.previewMedia ?? project?.media ?? article?.media
   const entry = project ?? article!
   const summary = entry.oneLiner
+  const role = !isPocket && project?.role ? <p className="scene-project-role">{project.role}</p> : null
+  const introduction = (
+    <section className="scene-project-intro" aria-label={`Introduction to ${entry.title}`}>
+      {entry.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      {!gameplayFirst && role}
+    </section>
+  )
   useLayoutEffect(() => {
     scroll.current?.scrollTo({ top: 0, behavior: 'instant' })
   }, [project?.id, selected.id])
@@ -174,20 +182,18 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
           }}>{entry.title}</button>)}</div>}
       </header>
       <div ref={scroll} id="scene-project-scroll" className="scene-viewer-body">
-        <section data-portrait={media && media.height > media.width} style={media && { '--media-ratio': media.width / media.height } as React.CSSProperties} id="scene-project-entry" aria-label={project?.title ?? article?.title} role={selected.projects.length > 1 ? 'tabpanel' : undefined} aria-labelledby={selected.projects.length > 1 ? `tab-${project.id}` : undefined}>
+        <section data-gameplay-first={gameplayFirst || undefined} data-portrait={media && media.height > media.width} style={media && { '--media-ratio': media.width / media.height } as React.CSSProperties} id="scene-project-entry" aria-label={project?.title ?? article?.title} role={selected.projects.length > 1 ? 'tabpanel' : undefined} aria-labelledby={selected.projects.length > 1 ? `tab-${project.id}` : undefined}>
           {selected.projects.length > 1 && <h3 className="scene-entry-title">{project.title}</h3>}
           <div className="scene-project-composition" data-portrait={media && media.height > media.width}>
             <p className="scene-project-description">{summary}</p>
-            <section className="scene-project-intro" aria-label={`Introduction to ${entry.title}`}>
-              {entry.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              {project?.role && <p className="scene-project-role">{isPocket ? 'iOS · In development' : project.role}</p>}
-            </section>
+            {gameplayFirst ? role : introduction}
             {media && <SceneProjectMedia key={media.src} media={media} preview={isPocket} title={project?.title ?? article!.title} />}
             <div className="scene-project-actions">
               {project && <a className="scene-primary-action" href={isPocket ? '/?pocketDemo=full#pocket' : `/?demo=${project.id}#${project.id}`} target="_blank" rel="noopener noreferrer" onClick={() => pauseMedia(modal.current)}>Watch full demo<Arrow /></a>}
               {links.map((link) => <a key={link.href} className="scene-project-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<Arrow /></a>)}
               {article?.href && <a className="scene-primary-action" href={article.href} target="_blank" rel="noopener noreferrer">Explore the graphics<Arrow /></a>}
             </div>
+            {gameplayFirst && introduction}
           </div>
           {entry.stack?.length ? <ul className="scene-project-stack" aria-label="Tools and technologies">{entry.stack.map((tool) => <li key={tool}>{tool}</li>)}</ul> : null}
         </section>
