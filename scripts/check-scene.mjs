@@ -407,6 +407,15 @@ document.hidden = false
 listeners.get('visibilitychange')()
 advance(1)
 assert.ok(scene.snapshot().time > hidden, 'Visible tabs must resume')
+scene.parkTaxi(true)
+const parkedX = scene.snapshot().cars[0].x
+for (let i = 0; i < 24; i++) advance(1 / 30)
+assert.equal(scene.snapshot().cars[0].x, parkedX, 'Keep the open radio anchored to the taxi')
+assert.ok(scene.snapshot().time > hidden, 'Parking the taxi leaves the scene clock running')
+scene.parkTaxi(false)
+for (let i = 0; i < 90; i++) advance(1 / 30)
+assert.notEqual(scene.snapshot().cars[0].x, parkedX, 'The taxi drives on when its radio closes')
+
 scene.dispose()
 assert.equal(queued.size, 0, 'Unmount must cancel scheduled frames')
 console.log(

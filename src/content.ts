@@ -329,3 +329,18 @@ export function linkCount(links: ProjectLinks): number {
 export function primaryHref(links: ProjectLinks): string | undefined {
   return links.live ?? links.code ?? links.writeup
 }
+
+// The work links carry stable project IDs so editing a phrase keeps its route.
+export const homeIntroduction = {
+  name: site.name,
+  role: 'Design engineer in New York',
+  lead: 'I design and build ',
+  work: [
+    { adjective: 'playful', noun: 'interfaces', after: ', ', projectId: 'little-helper' },
+    { adjective: 'useful', noun: 'tools', after: ', and ', projectId: 'breadcrumb' },
+    { adjective: 'visual', noun: 'stories', after: '.', projectId: 'data-visualization' },
+  ],
+  musicLead: 'I love ',
+  music: 'K-pop',
+  musicEnd: '.',
+}

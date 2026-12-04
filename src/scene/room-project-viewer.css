@@ -32,7 +32,7 @@
   transform: translateY(min(0px, calc(var(--space-below) - 100%)));
   width: 42.7%;
   max-width: 760px;
-  max-height: clamp(min(68dvh, 640px), var(--space-below), calc(100dvh - 2 * var(--panel-margin)));
+  max-height: clamp(168px, var(--space-below), calc(100dvh - 2 * var(--panel-margin)));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -128,6 +128,16 @@
 }
 
 @media (min-width: 1001px) {
+  .scene-project-viewer:is([data-floor='middle'], [data-floor='bottom']) .scene-viewer-panel {
+    max-height: min(78dvh, 820px, calc(100dvh - 2 * var(--panel-margin)));
+    top: 0;
+    transform: translateY(clamp(var(--panel-margin), calc(var(--room-center, 50dvh) - 50%), calc(100dvh - var(--panel-margin) - 100%)));
+  }
+  .scene-project-viewer[data-floor='bottom'] .scene-viewer-panel {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
   .scene-viewer-body:has([data-gameplay-first]) { padding-top: 12px; }
   [data-gameplay-first] .scene-project-media {
     max-width: calc(max(232px, 30dvh) * var(--media-ratio));

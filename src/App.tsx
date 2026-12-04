@@ -10,6 +10,9 @@ import { sceneControlPlacement } from './scene/sceneControls'
 
 import { SceneProjectViewer } from './scene/SceneProjectViewer'
 import { ProjectDemoPlayer } from './scene/ProjectDemoPlayer'
+import { HomepageIntro, RadioBars } from './scene/HomepageIntro'
+import { TaxiRadio } from './scene/TaxiRadio'
+import './scene/street-radio.css'
 
 const preview = import.meta.env.DEV
   ? new URLSearchParams(location.search)
@@ -67,6 +70,11 @@ export default function App() {
 }
 
 function Portfolio() {
+  const taxi = useRef<HTMLButtonElement>(null)
+  const radioTrigger = useRef<HTMLButtonElement | null>(null)
+  const [radioOpen, setRadioOpen] = useState(false)
+  const [radioPlaying, setRadioPlaying] = useState(false)
+  const [cue, setCue] = useState<string | null>(null)
   const scene = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const home = useRef<HTMLElement>(null)
@@ -94,6 +102,18 @@ function Portfolio() {
     toastTimer.current = window.setTimeout(() => setMessage(''), 4500)
   }, [])
   const ambience = useSnowAmbience(Boolean(selected), announce)
+  const openRadio = (button: HTMLButtonElement) => {
+    radioTrigger.current = button
+    controller.current?.parkTaxi(true)
+    setCue(null)
+    setActive(null)
+    setRadioOpen(true)
+  }
+  const closeRadio = useCallback((restoreFocus: boolean) => {
+    setRadioOpen(false)
+    if (restoreFocus) radioTrigger.current?.focus({ preventScroll: true })
+    controller.current?.parkTaxi(false)
+  }, [])
 
   useEffect(() => {
     const place = () => {
@@ -122,7 +142,7 @@ function Portfolio() {
   }, [])
 
   useEffect(() => {
-    const engine = createScene(scene.current!, announce)
+    const engine = createScene(scene.current!, announce, taxi.current)
     controller.current = engine
     // A read-only snapshot is useful for local animation and route verification.
     if (import.meta.env.DEV)
@@ -187,6 +207,7 @@ function Portfolio() {
   useEffect(() => {
     const sync = () => {
       const project = windowFromHash(location.hash)
+      if (project) closeRadio(false)
       cameFromHome.current = Boolean(project && history.state?.portfolioProject)
       setSelected(project)
     }
@@ -196,10 +217,10 @@ function Portfolio() {
       window.removeEventListener('popstate', sync)
       window.removeEventListener('hashchange', sync)
     }
-  }, [])
+  }, [closeRadio])
   useEffect(() => {
     home.current!.inert = Boolean(selected)
-    if (selected) {
+    if (selected && !returnFocus.current) {
       returnFocus.current = scene.current!.querySelector<HTMLAnchorElement>(
         `[data-window="${windows.indexOf(selected)}"]`,
       )
@@ -210,16 +231,18 @@ function Portfolio() {
     if (!selected && returnFocus.current) {
       returnFocus.current.focus({ preventScroll: true })
       returningFromRoom.current = false
+      returnFocus.current = null
     }
   }, [selected])
-  const openProject = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
+  const openProject = (event: MouseEvent<HTMLAnchorElement>, index: number, id = windows[index].id) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
+    closeRadio(false)
     setArmed(null)
     setActive(index)
     returnFocus.current = event.currentTarget
     cameFromHome.current = true
-    history.pushState({ portfolioProject: true }, '', `#${windows[index].id}`)
+    history.pushState({ portfolioProject: true }, '', `#${id}`)
     setSelected(windows[index])
   }
   const closeProject = () => {
@@ -274,6 +297,8 @@ function Portfolio() {
       <main
         className={`neighborhood ${paused ? 'motion-paused' : ''}`}
         data-typeface={preview.get('type') === 'manrope' ? 'manrope' : 'henny'}
+        data-radio-cue={cue === 'radio' && !radioOpen}
+        data-radio-playing={radioPlaying}
         ref={home}
         aria-label="Baidi Wang's illustrated portfolio"
         onKeyDown={(event) => {
@@ -291,10 +316,9 @@ function Portfolio() {
         >
           Explore the projects
         </a>
-        <header className="identity">
-          <h1>Baidi Wang</h1>
-          <p>design engineer based in NYC</p>
-        </header>
+        <HomepageIntro ready={ready} enabled={!selected && !radioOpen} motion={!paused} cue={cue} onCue={setCue}
+          onProject={(event, id) => openProject(event, windows.indexOf(windowFromHash(id)!), id)}
+          onRadio={openRadio} radioOpen={radioOpen} />
         <canvas className="chimney-canvas" aria-hidden="true" />
         <div
           className="scene-viewport"
@@ -326,12 +350,17 @@ function Portfolio() {
               alt="A snowy New York night. Six warm apartment windows surround a courtyard tree. A résumé shop and a USPS storefront overlook a crossing between two sidewalks."
               onLoad={() => setReady(true)}
             />
-            <div className="street-layer" aria-hidden="true">
-              <canvas className="street-canvas" />
+            <div className="street-layer">
+              <canvas className="street-canvas" aria-hidden="true" />
+              <button ref={taxi} className="taxi-target" data-radio-trigger aria-haspopup="dialog" aria-expanded={radioOpen}
+                aria-label="Open taxi radio" onClick={event => openRadio(event.currentTarget)}>
+                <RadioBars />
+              </button>
             </div>
             {windows.map((project, index) => (
               <div
                 key={project.id}
+                data-intro-cue={Boolean(cue && windowFromHash(cue) === project && !selected)}
                 className={`room ${active === index ? 'is-active' : ''} ${index < 3 ? 'room--west' : 'room--east'} ${index === 0 ? 'room--intro' : ''}`}
                 style={roomStyle(index)}
                 onMouseEnter={() => {
@@ -554,6 +583,7 @@ function Portfolio() {
           {message}
         </div>
       </main>
+      {radioOpen && !selected && <TaxiRadio taxi={taxi} onClose={closeRadio} onPlaying={setRadioPlaying} />}
       {selected && <SceneProjectViewer key={selected.id} selected={selected} motion={!paused} onClose={closeProject} onNext={nextProject} sceneRoot={scene} />}
 
     </>

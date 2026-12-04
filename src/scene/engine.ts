@@ -31,6 +31,7 @@ export type SceneSnapshot = {
 export type SceneController = {
   setActive: (active: number | null, newVisit?: boolean) => void
   setRunning: (running: boolean) => void
+  parkTaxi: (parked: boolean) => void
   greetCat: () => void
   requestCrossing: () => void
   snapshot: () => SceneSnapshot
@@ -65,6 +66,7 @@ function pose(sequence: [number, number][], time: number): Pose {
 export function createScene(
   root: HTMLElement,
   announce: (text: string) => void,
+  taxiTarget?: HTMLButtonElement | null,
 ): SceneController {
   const images = {} as Record<Key, HTMLImageElement>
   let disposed = false
@@ -533,6 +535,7 @@ export function createScene(
     drawCat(dt)
   }
 
+  let taxiParked = false
   const traffic = {
     request: false,
     crossings: 0,
@@ -567,11 +570,21 @@ export function createScene(
       },
     ],
   }
+  function bringTaxiIntoView() {
+    if (!taxiTarget) return
+    const view = root.parentElement!.getBoundingClientRect()
+    const car = taxiTarget.getBoundingClientRect()
+    if (car.left < view.left || car.right > view.right) {
+      const world = root.getBoundingClientRect()
+      traffic.cars[0].x = ((view.left + view.width / 2 - world.left) / world.width) * WORLD_W
+    }
+  }
   function updateTraffic(dt: number, draw = true) {
     const p = traffic.ped
     if (p.phase === 'wait' && p.clock > 1.1) traffic.request = true
     const yielding = traffic.request || p.phase === 'cross'
     for (const car of traffic.cars) {
+      if (taxiParked && car.frame === 0) continue
       const before = car.dir === 1 ? car.x <= car.stop : car.x >= car.stop
       let target = car.cruise
       if (yielding && before) {
@@ -697,7 +710,17 @@ export function createScene(
     if (p.y < traffic.cars[1].y) drawPed()
     drawCar(traffic.cars[1])
     if (p.y >= traffic.cars[1].y && p.y < traffic.cars[0].y) drawPed()
-    drawCar(traffic.cars[0])
+    const taxi = traffic.cars[0]
+    drawCar(taxi)
+    if (taxiTarget) {
+      const frame = meta.cars.frames[taxi.frame]
+      const scale = taxi.width / frame.w
+      const height = frame.h * scale * .82
+      taxiTarget.style.left = `${(taxi.x + (frame.x - frame.anchor) * scale) / WORLD_W * 100}%`
+      taxiTarget.style.top = `${(taxi.y - height) / WORLD_H * 100}%`
+      taxiTarget.style.width = `${taxi.width / WORLD_W * 100}%`
+      taxiTarget.style.height = `${height / WORLD_H * 100}%`
+    }
     if (p.y >= traffic.cars[0].y) drawPed()
   }
   const flakes = Array.from({ length: 90 }, () => ({
@@ -835,8 +858,17 @@ export function createScene(
       active = kindIndex
       render(0)
     },
+    parkTaxi: (parked) => {
+      taxiParked = parked
+      if (parked) {
+        bringTaxiIntoView()
+        traffic.cars[0].v = 0
+      }
+      render(0)
+    },
     setRunning: (value) => {
       running = value
+      if (!value && time === 0) { bringTaxiIntoView(); render(0) }
       sync()
     },
     greetCat: () => {

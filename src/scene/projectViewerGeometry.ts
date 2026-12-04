@@ -33,16 +33,11 @@ export function projectLightLink(room: ScreenRect, panel: ScreenRect, viewport: 
     const sx = towardsRight ? right : room.left, ex = towardsRight ? panel.left : panelRight
     const gap = Math.abs(ex - sx)
     if (gap < 8) return null
-    // Use the visible overlap, not a room-centre projection that can land
-    // above the card. Leave the whole receiving patch inside its flat surface.
+    // Keep the source at the window center and the whole reflection on the panel.
     const desiredRadius = Math.min(48, room.height * .42, panel.height * .2)
-    const portInset = Math.min(28, room.height * .24)
-    const minY = Math.max(room.top + portInset, panel.top + 8 + desiredRadius * 1.2)
-    const maxY = Math.min(bottom - portInset, panel.top + panel.height - 8 - desiredRadius * 1.2)
-    const roomCenter = room.top + room.height / 2
-    const sharedY = minY <= maxY ? Math.max(minY, Math.min(maxY, roomCenter)) : null
-    const sy = sharedY ?? Math.max(room.top + portInset, Math.min(bottom - portInset, panel.top + 8 + desiredRadius * 1.2))
-    const ey = sharedY ?? Math.max(panel.top + 8 + desiredRadius * 1.2, Math.min(panel.top + panel.height - 8 - desiredRadius * 1.2, sy))
+    const sy = room.top + room.height / 2
+    const edgeInset = 8 + desiredRadius * 1.2
+    const ey = Math.max(panel.top + edgeInset, Math.min(panel.top + panel.height - edgeInset, sy))
     const receivingRadius = Math.min(desiredRadius,
       (ey - panel.top - 8) / 1.2,
       (panel.top + panel.height - ey - 8) / 1.2)

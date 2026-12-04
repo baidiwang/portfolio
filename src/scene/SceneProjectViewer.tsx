@@ -35,6 +35,8 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
   const [projectIndex, setProjectIndex] = useState(() => indexFromHash(selected))
   const project = selected.projects[projectIndex]
   const article = selected.article
+  const slot = windows.indexOf(selected)
+  const floor = ['top', 'middle', 'bottom'][slot % 3]
   const west = selected.rect.x < 768
   const isPocket = project?.id === 'pocket'
   const gameplayFirst = project?.id === 'little-helper'
@@ -87,6 +89,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
       }
       // Resolve the room anchor before sampling the receiving edge for the light.
       card.current!.style.setProperty('--room-top', `${bounds.top}px`)
+      card.current!.style.setProperty('--room-center', `${bounds.top + bounds.height / 2}px`)
       const panel = card.current!.getBoundingClientRect()
       setGeometry({ room: bounds, panel, viewport })
       const connection = projectLightLink(bounds,panel,viewport,expanded && viewport.width <= 1000)
@@ -150,7 +153,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
     project.links.code && { href: project.links.code, label: 'View code' },
     project.links.writeup && { href: project.links.writeup, label: 'Read the story' },
   ].filter((link): link is { href: string; label: string } => Boolean(link)) : []
-  return <dialog ref={modal} className="scene-project-viewer" data-side={west ? 'right' : 'left'} data-expanded={expanded} data-motion={motion}
+  return <dialog ref={modal} className="scene-project-viewer" data-floor={floor} data-side={west ? 'right' : 'left'} data-expanded={expanded} data-motion={motion}
     aria-labelledby="scene-project-title" tabIndex={-1}
     onCancel={(event) => { event.preventDefault(); leave() }}
     onClick={(event) => { if (event.target === event.currentTarget) leave() }}
