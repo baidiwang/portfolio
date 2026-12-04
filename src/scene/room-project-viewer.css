@@ -54,8 +54,6 @@
 .scene-viewer-body { position: relative; z-index: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 24px 28px 20px; scrollbar-width: thin; scrollbar-color: #64758e transparent; }
 .scene-project-composition { display: flex; flex-direction: column; gap: 18px; }
 .scene-project-description { font-size: clamp(16px,1.35vw,20px); line-height: 1.55; text-wrap: pretty; }
-.scene-entry-title { margin-bottom: 16px; font-size: 21px; font-weight: 600; line-height: 1.35; }
-[data-gameplay-first] .scene-entry-title { margin-bottom: 8px; }
 [data-gameplay-first] .scene-project-composition { gap: 12px; }
 [data-gameplay-first] .scene-project-role { flex: none; }
 .scene-project-composition[data-portrait='true'] .scene-project-description { grid-area: description; }

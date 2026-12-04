@@ -183,7 +183,6 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
       </header>
       <div ref={scroll} id="scene-project-scroll" className="scene-viewer-body">
         <section data-gameplay-first={gameplayFirst || undefined} data-portrait={media && media.height > media.width} style={media && { '--media-ratio': media.width / media.height } as React.CSSProperties} id="scene-project-entry" aria-label={project?.title ?? article?.title} role={selected.projects.length > 1 ? 'tabpanel' : undefined} aria-labelledby={selected.projects.length > 1 ? `tab-${project.id}` : undefined}>
-          {selected.projects.length > 1 && <h3 className="scene-entry-title">{project.title}</h3>}
           <div className="scene-project-composition" data-portrait={media && media.height > media.width}>
             <p className="scene-project-description">{summary}</p>
             {gameplayFirst ? role : introduction}
