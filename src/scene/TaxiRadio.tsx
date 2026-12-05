@@ -49,11 +49,58 @@ export function TaxiRadio({ taxi, onClose, state, onStateChange }: {
   useLayoutEffect(() => {
     const box = panel.current!, cab = taxi.current!
     const street = cab.closest<HTMLElement>('.neighborhood')!
-    let streetShift = 0
+    const intro = street.querySelector<HTMLElement>('.home-intro')!
+    const topFloor = street.querySelector<HTMLElement>('.room-visual')!
+    const camera = street.querySelector<HTMLElement>('.mobile-camera')!
+    const footer = street.querySelector<HTMLElement>('.scene-footer')!
+    const visible = window.visualViewport
     const position = () => {
       const cabRect = cab.getBoundingClientRect()
-      const roof = cabRect.top + streetShift
+      const roof = cabRect.top
       const center = cabRect.left + cabRect.width / 2
+      if (innerWidth <= 1000) {
+        const gutter = 8
+        const style = getComputedStyle(box)
+        const inset = (edge: string) => parseFloat(style.getPropertyValue(`--radio-safe-${edge}`)) || 0
+        const viewLeft = visible?.offsetLeft ?? 0
+        const viewTop = visible?.offsetTop ?? 0
+        const leftLimit = viewLeft + inset('left') + gutter
+        const rightLimit = viewLeft + (visible?.width ?? innerWidth) - inset('right') - gutter
+        const dock = camera.offsetHeight ? camera : footer
+        const bottomLimit = Math.min(viewTop + (visible?.height ?? innerHeight) - inset('bottom'), dock.getBoundingClientRect().top) - gutter
+        const topLimit = Math.max(viewTop + inset('top'), intro.getBoundingClientRect().bottom) + gutter
+        const sign = cab.querySelector('.radio-bars')!.getBoundingClientRect()
+        const aboveEnd = Math.min(sign.top - gutter, bottomLimit)
+        const belowStart = Math.max(cabRect.bottom + gutter, topLimit)
+        const list = box.querySelector('ul')
+        const row = list?.firstElementChild as HTMLElement | null
+        const oneTrack = box.offsetHeight - (list?.offsetHeight ?? 0) + (row?.offsetHeight ?? 0)
+        const roomBottom = topFloor.getBoundingClientRect().bottom + gutter
+        // Leave the top floor in view whenever the header and a complete track
+        // still fit. Additional tracks scroll inside the playlist.
+        const aboveStart = aboveEnd - roomBottom >= oneTrack ? Math.max(topLimit, roomBottom) : topLimit
+        let placement = 'up'
+        let start = aboveStart
+        let end = aboveEnd
+        if (bottomLimit - belowStart > end - start) {
+          placement = 'down'
+          start = belowStart
+          end = bottomLimit
+        }
+        if (end - start < oneTrack) {
+          placement = 'dock'
+          start = topLimit
+          end = bottomLimit
+        }
+        box.style.setProperty('--radio-available-height', `${Math.max(0, end - start)}px`)
+        box.style.setProperty('--radio-available-width', `${Math.max(0, rightLimit - leftLimit)}px`)
+        const left = Math.max(leftLimit, Math.min(center - box.offsetWidth / 2, rightLimit - box.offsetWidth))
+        box.dataset.placement = placement
+        box.style.left = `${left}px`
+        box.style.top = `${placement === 'down' ? start : end - box.offsetHeight}px`
+        box.style.setProperty('--radio-pin', `${Math.max(14, Math.min(box.offsetWidth - 14, center - left))}px`)
+        return
+      }
       const width = box.offsetWidth, height = box.offsetHeight
       const clampX = (x: number) => Math.max(8, Math.min(innerWidth - width - 8, x))
       let left = clampX(center - width / 2)
@@ -61,34 +108,20 @@ export function TaxiRadio({ taxi, onClose, state, onStateChange }: {
       const rooms = Array.from(street.querySelectorAll('.room-visual'), room => room.getBoundingClientRect())
       const overlaps = (x: number, y: number) => rooms.some(room =>
         x < room.right + 2 && x + width > room.left - 2 &&
-        y < room.bottom + streetShift + 2 && y + height > room.top + streetShift - 2)
+        y < room.bottom + 2 && y + height > room.top - 2)
       let direction = 'up'
-      let shift = 0
       if (overlaps(left, top)) {
-        if (innerWidth <= 1000) {
-          // Frame the parked cab above the player, retaining the scene's native scale.
-          const camera = street.querySelector('.mobile-camera')!.getBoundingClientRect()
-          const footer = street.querySelector('.scene-footer')!.getBoundingClientRect()
-          const limit = (camera.height ? camera.top : footer.top) - 8
-          const belowCab = cabRect.bottom + streetShift + 8
-          shift = Math.max(0, belowCab + height - limit)
-          top = belowCab - shift
-          direction = 'down'
-        } else {
-          // Try beside the cab first, then an open gap between the facades.
-          const sideTop = Math.min(innerHeight - 10 - height, roof - height * .72)
-          const options = [
-            { x: cabRect.left - width - 8, y: sideTop, side: 'left' },
-            { x: cabRect.right + 8, y: sideTop, side: 'right' },
-            ...rooms.flatMap(room => [room.left - width - 4, room.right + 4]).map(x => ({ x, y: top, side: 'up' })),
-          ].filter(option => option.x >= 8 && option.x + width <= innerWidth - 8 && !overlaps(option.x, option.y))
-          options.sort((a,b) => Math.abs(a.x-left) - Math.abs(b.x-left))
-          const best = options[0]
-          if (best) { left = best.x; top = best.y; direction = best.side }
-        }
+        // Try beside the cab first, then an open gap between the facades.
+        const sideTop = Math.min(innerHeight - 10 - height, roof - height * .72)
+        const options = [
+          { x: cabRect.left - width - 8, y: sideTop, side: 'left' },
+          { x: cabRect.right + 8, y: sideTop, side: 'right' },
+          ...rooms.flatMap(room => [room.left - width - 4, room.right + 4]).map(x => ({ x, y: top, side: 'up' })),
+        ].filter(option => option.x >= 8 && option.x + width <= innerWidth - 8 && !overlaps(option.x, option.y))
+        options.sort((a,b) => Math.abs(a.x-left) - Math.abs(b.x-left))
+        const best = options[0]
+        if (best) { left = best.x; top = best.y; direction = best.side }
       }
-      streetShift = shift
-      street.style.setProperty('--radio-street-shift', `${-shift}px`)
       box.dataset.placement = direction
       box.style.left = `${left}px`
       box.style.top = `${Math.max(8, Math.min(innerHeight - 8 - height, top))}px`
@@ -96,19 +129,32 @@ export function TaxiRadio({ taxi, onClose, state, onStateChange }: {
       box.style.setProperty('--radio-side-pin', `${Math.max(10, Math.min(height - 10, roof - top))}px`)
     }
     const observer = new ResizeObserver(position)
-    observer.observe(box); observer.observe(cab)
+    for (const element of [box, cab, intro, camera, footer]) observer.observe(element)
     window.addEventListener('resize', position)
     window.addEventListener('scroll', position, true)
+    visible?.addEventListener('resize', position)
+    visible?.addEventListener('scroll', position)
     position()
     close.current!.focus({ preventScroll: true })
-    return () => { street.style.removeProperty('--radio-street-shift'); observer.disconnect(); window.removeEventListener('resize', position); window.removeEventListener('scroll', position, true) }
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+      visible?.removeEventListener('resize', position)
+      visible?.removeEventListener('scroll', position)
+    }
   }, [taxi])
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); onClose(true) } }
     const outside = (event: MouseEvent) => {
       const inside = event.composedPath().some(node =>
         node === panel.current || (node instanceof Element && node.matches('[data-radio-trigger], .scene-footer')))
-      if (!inside) onClose(false)
+      if (!inside) {
+        // Let intentional navigation keep focus. A tap on the street dismisses
+        // the phone player in the same way as its Close button.
+        const destination = event.target instanceof Element && event.target.closest('button, a[href], input, [tabindex]')
+        onClose(innerWidth <= 1000 && !destination)
+      }
     }
     document.addEventListener('keydown', escape)
     document.addEventListener('click', outside)

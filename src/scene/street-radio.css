@@ -74,9 +74,6 @@
 .taxi-radio:is([data-placement='left'],[data-placement='right'])::after { top:var(--radio-side-pin); bottom:auto; }
 .taxi-radio[data-placement='left']::after { left:100%; transform:translate(-50%,-50%) rotate(-45deg); }
 .taxi-radio[data-placement='right']::after { left:0; transform:translate(-50%,-50%) rotate(135deg); }
-.neighborhood[data-radio-open='true'] :is(.scene-viewport,.identity,.chimney-canvas),
-.neighborhood[data-radio-open='true']::before,
-.neighborhood[data-radio-open='true']::after { translate:0 var(--radio-street-shift,0px); }
 .taxi-radio header { display:flex; align-items:flex-start; justify-content:space-between; }
 .taxi-radio h2 { font-size: 20px; font-weight:600; line-height:1.3; }
 .taxi-radio header button { width:44px; height:44px; margin:-10px -11px -8px 0; font:24px/1 Manrope,sans-serif; }
@@ -101,6 +98,21 @@
   .taxi-radio li img { width:30px; height:30px; }
   .radio-track { line-height:1.2; }
   .taxi-radio li :is(button,a) { min-width:32px; min-height:31px; }
+}
+@media (max-width:1000px) {
+  .taxi-radio {
+    --radio-safe-top: env(safe-area-inset-top, 0px);
+    --radio-safe-right: env(safe-area-inset-right, 0px);
+    --radio-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radio-safe-left: env(safe-area-inset-left, 0px);
+    display: flex;
+    flex-direction: column;
+    max-width: var(--radio-available-width, calc(100vw - 16px));
+    max-height: var(--radio-available-height, calc(100dvh - 16px));
+  }
+  .taxi-radio[data-placement='dock']::after { display: none; }
+  .taxi-radio header { flex: none; }
+  .taxi-radio ul { min-height: 0; overscroll-behavior: contain; }
 }
 @media (max-width:640px) {
   .taxi-radio { padding:12px 14px 9px; }
