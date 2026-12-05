@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /** A quiet city bed: light snowfall and sparse, muffled, distant traffic. */
 function makeSnow(context: AudioContext) {
@@ -97,12 +97,18 @@ export function useSnowAmbience(
   const [on, setOn] = useState(false)
   const context = useRef<AudioContext | null>(null)
   const gain = useRef<GainNode | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = context.current
     if (!audio || !gain.current) return
     let timer = 0
     const sync = () => {
       clearTimeout(timer)
+      if (suspended) {
+        gain.current!.gain.cancelScheduledValues(audio.currentTime)
+        gain.current!.gain.setValueAtTime(0, audio.currentTime)
+        void audio.suspend()
+        return
+      }
       const audible = on && !suspended && !document.hidden
       gain.current!.gain.setTargetAtTime(
         audible ? 0.08 : 0,

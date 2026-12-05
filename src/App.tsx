@@ -6,12 +6,12 @@ import { contact, windows, windowFromHash } from './scene/projects'
 import type { WindowProject } from './scene/projects'
 import { useSnowAmbience } from './scene/useSnowAmbience'
 import { roomImageStyle } from './scene/rooms'
-import { sceneControlPlacement } from './scene/sceneControls'
+import type { WorkCategory } from './content'
 
 import { SceneProjectViewer } from './scene/SceneProjectViewer'
 import { ProjectDemoPlayer } from './scene/ProjectDemoPlayer'
 import { HomepageIntro, RadioBars } from './scene/HomepageIntro'
-import { TaxiRadio } from './scene/TaxiRadio'
+import { TaxiRadio, type RadioState } from './scene/TaxiRadio'
 import './scene/street-radio.css'
 
 const preview = import.meta.env.DEV
@@ -21,18 +21,12 @@ const preview = import.meta.env.DEV
 function Icon({
   name,
 }: {
-  name: 'linkedin' | 'x' | 'sound' | 'pause' | 'play'
+  name: 'linkedin' | 'sound' | 'pause' | 'play'
 }) {
   if (name === 'linkedin')
     return (
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM7.93 18.75H4.98V9.2h2.95v9.55ZM6.45 7.9a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42Zm12.3 10.85H15.8V14.1c0-1.11-.02-2.54-1.55-2.54-1.55 0-1.79 1.21-1.79 2.46v4.73H9.51V9.2h2.83v1.31h.04c.39-.74 1.36-1.52 2.79-1.52 2.98 0 3.58 1.96 3.58 4.51v5.25Z" />
-      </svg>
-    )
-  if (name === 'x')
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M18.9 2H22l-6.77 7.74L23.2 22h-6.24l-4.89-7.4L5.6 22H2.46l7.91-9.04L.8 2h6.4l4.42 6.75L18.9 2Zm-1.1 18h1.73L6.25 3.89H4.39L17.8 20Z" />
       </svg>
     )
   return (
@@ -73,8 +67,13 @@ function Portfolio() {
   const taxi = useRef<HTMLButtonElement>(null)
   const radioTrigger = useRef<HTMLButtonElement | null>(null)
   const [radioOpen, setRadioOpen] = useState(false)
-  const [radioPlaying, setRadioPlaying] = useState(false)
-  const [cue, setCue] = useState<string | null>(null)
+  const [radioState, setRadioState] = useState<RadioState>('idle')
+  const [radioCue, setRadioCue] = useState(false)
+  const [videoPlaying, setVideoPlaying] = useState(false)
+  const [pinned, setPinned] = useState<WorkCategory | null>(null)
+  const [previewCategory, setPreviewCategory] = useState<WorkCategory | null>(null)
+  const highlightedRooms = new Set((previewCategory ?? pinned)?.projectIds.map(windowFromHash))
+  const clearCategory = useCallback(() => { setPinned(null); setPreviewCategory(null) }, [])
   const scene = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const home = useRef<HTMLElement>(null)
@@ -101,11 +100,12 @@ function Portfolio() {
     clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setMessage(''), 4500)
   }, [])
-  const ambience = useSnowAmbience(Boolean(selected), announce)
+  const ambience = useSnowAmbience(radioState === 'playing' || radioState === 'loading' || videoPlaying, announce)
   const openRadio = (button: HTMLButtonElement) => {
     radioTrigger.current = button
     controller.current?.parkTaxi(true)
-    setCue(null)
+    setRadioCue(false)
+    clearCategory()
     setActive(null)
     setRadioOpen(true)
   }
@@ -116,30 +116,10 @@ function Portfolio() {
   }, [])
 
   useEffect(() => {
-    const place = () => {
-      const el = home.current!,
-        view = el.getBoundingClientRect(),
-        world = scene.current!.getBoundingClientRect()
-      const placement = sceneControlPlacement(view.width, {
-        left: world.left - view.left,
-        right: world.right - view.left,
-        top: world.top - view.top,
-        height: world.height,
-      })
-      el.dataset.controls = placement.mode
-      el.style.setProperty('--wall-left', `${placement.left}px`)
-      el.style.setProperty('--wall-right', `${placement.right}px`)
-      el.style.setProperty('--wall-top', `${placement.top}px`)
-    }
-    const observer = new ResizeObserver(place)
-    observer.observe(scene.current!)
-    window.addEventListener('resize', place)
-    place()
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', place)
-    }
-  }, [])
+    const clear = (event: KeyboardEvent) => { if (event.key === 'Escape') clearCategory() }
+    window.addEventListener('keydown', clear)
+    return () => window.removeEventListener('keydown', clear)
+  }, [clearCategory])
 
   useEffect(() => {
     const engine = createScene(scene.current!, announce, taxi.current)
@@ -238,6 +218,7 @@ function Portfolio() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     closeRadio(false)
+    clearCategory()
     setArmed(null)
     setActive(index)
     returnFocus.current = event.currentTarget
@@ -283,6 +264,10 @@ function Portfolio() {
       behavior: paused ? 'instant' : 'smooth',
     })
   }
+  const roomDestination = (project: WindowProject) => {
+    const matches = pinned?.projectIds.filter(id => windowFromHash(id) === project)
+    return matches?.length === 1 ? matches[0] : project.id
+  }
   const roomStyle = (index: number): CSSProperties => {
     const { x, y, w, h } = windows[index].rect
     return {
@@ -297,8 +282,10 @@ function Portfolio() {
       <main
         className={`neighborhood ${paused ? 'motion-paused' : ''}`}
         data-typeface={preview.get('type') === 'manrope' ? 'manrope' : 'henny'}
-        data-radio-cue={cue === 'radio' && !radioOpen}
-        data-radio-playing={radioPlaying}
+        data-radio-cue={radioCue && !radioOpen}
+        data-radio-open={radioOpen}
+        data-radio-playing={radioState === 'playing'}
+        onClick={event => { if (!(event.target as Element).closest('a, button')) clearCategory() }}
         ref={home}
         aria-label="Baidi Wang's illustrated portfolio"
         onKeyDown={(event) => {
@@ -316,7 +303,8 @@ function Portfolio() {
         >
           Explore the projects
         </a>
-        <HomepageIntro ready={ready} enabled={!selected && !radioOpen} motion={!paused} cue={cue} onCue={setCue}
+        <HomepageIntro pinned={pinned} onPreview={setPreviewCategory} onRadioCue={setRadioCue}
+          onPick={category => { setPreviewCategory(null); setPinned(current => current === category ? null : category) }}
           onProject={(event, id) => openProject(event, windows.indexOf(windowFromHash(id)!), id)}
           onRadio={openRadio} radioOpen={radioOpen} />
         <canvas className="chimney-canvas" aria-hidden="true" />
@@ -352,6 +340,8 @@ function Portfolio() {
             />
             <div className="street-layer">
               <canvas className="street-canvas" aria-hidden="true" />
+            </div>
+            <div className="taxi-hit-layer">
               <button ref={taxi} className="taxi-target" data-radio-trigger aria-haspopup="dialog" aria-expanded={radioOpen}
                 aria-label="Open taxi radio" onClick={event => openRadio(event.currentTarget)}>
                 <RadioBars />
@@ -360,7 +350,7 @@ function Portfolio() {
             {windows.map((project, index) => (
               <div
                 key={project.id}
-                data-intro-cue={Boolean(cue && windowFromHash(cue) === project && !selected)}
+                data-intro-cue={highlightedRooms.has(project) && !selected}
                 className={`room ${active === index ? 'is-active' : ''} ${index < 3 ? 'room--west' : 'room--east'} ${index === 0 ? 'room--intro' : ''}`}
                 style={roomStyle(index)}
                 onMouseEnter={() => {
@@ -412,7 +402,7 @@ function Portfolio() {
                   <canvas className="resident-canvas" aria-hidden="true" />
                 </div>
                 <a
-                  href={`#${project.id}`}
+                  href={`#${roomDestination(project)}`}
                   className="room-enter"
                   data-window={index}
                   aria-label={`View ${project.title}. ${project.description}`}
@@ -437,7 +427,7 @@ function Portfolio() {
                   onBlur={() => {
                     if (armed === null) setActive(null)
                   }}
-                  onClick={(event) => openProject(event, index)}
+                  onClick={(event) => openProject(event, index, event.currentTarget.hash.slice(1))}
                 >
                   <span className="room-caption">
                     <strong>{project.title}</strong>
@@ -514,28 +504,26 @@ function Portfolio() {
           <div className="scene-controls">
             <button
               aria-label={
-                ambience.on ? 'Turn snow sound off' : 'Turn snow sound on'
+                ambience.on ? 'Turn background sound off' : 'Turn background sound on'
               }
               aria-pressed={ambience.on}
               onClick={() => void ambience.toggle()}
             >
               <Icon name="sound" />
               <span className="control-tooltip">
-                Snow sound {ambience.on ? 'off' : 'on'}
+                Background sound {ambience.on ? 'off' : 'on'}
               </span>
             </button>
             <button
-              aria-label={paused ? 'Resume motion' : 'Pause motion'}
+              aria-label={paused ? 'Resume street animation' : 'Pause street animation'}
               aria-pressed={paused}
               onClick={() => setPaused(!paused)}
             >
               <Icon name={paused ? 'play' : 'pause'} />
               <span className="control-tooltip">
-                {paused ? 'Resume motion' : 'Pause motion'}
+                {paused ? 'Resume street animation' : 'Pause street animation'}
               </span>
             </button>
-          </div>
-          <div className="social-links">
             <a
               href={contact.linkedinUrl}
               target="_blank"
@@ -543,19 +531,8 @@ function Portfolio() {
               aria-label="LinkedIn (opens in a new tab)"
             >
               <Icon name="linkedin" />
-              <span className="social-tooltip">LinkedIn</span>
+              <span className="control-tooltip">LinkedIn</span>
             </a>
-            {contact.xUrl && (
-              <a
-                href={contact.xUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="X (opens in a new tab)"
-              >
-                <Icon name="x" />
-                <span className="social-tooltip">X</span>
-              </a>
-            )}
           </div>
         </footer>
         {copyFallback && (
@@ -583,8 +560,8 @@ function Portfolio() {
           {message}
         </div>
       </main>
-      {radioOpen && !selected && <TaxiRadio taxi={taxi} onClose={closeRadio} onPlaying={setRadioPlaying} />}
-      {selected && <SceneProjectViewer key={selected.id} selected={selected} motion={!paused} onClose={closeProject} onNext={nextProject} sceneRoot={scene} />}
+      {radioOpen && !selected && <TaxiRadio taxi={taxi} onClose={closeRadio} state={radioState} onStateChange={setRadioState} />}
+      {selected && <SceneProjectViewer key={selected.id} selected={selected} motion={!paused} onClose={closeProject} onNext={nextProject} sceneRoot={scene} onPlaybackChange={setVideoPlaying} />}
 
     </>
   )

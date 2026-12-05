@@ -15,8 +15,9 @@ function Arrow({ direction = 'external' }: { direction?: 'previous' | 'next' | '
 const pauseMedia = (root: HTMLElement | null) => root?.querySelectorAll('video').forEach((player) => player.pause())
 const indexFromHash = (entry: WindowProject) => Math.max(0, entry.projects.findIndex((project) => `#${project.id}` === location.hash))
 
-export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoot }: {
+export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoot, onPlaybackChange }: {
   selected: WindowProject
+  onPlaybackChange?: (playing: boolean) => void
   motion: boolean
   onClose: () => void
   onNext?: (project: WindowProject) => void
@@ -189,7 +190,7 @@ export function SceneProjectViewer({ selected, motion, onClose, onNext, sceneRoo
           <div className="scene-project-composition" data-portrait={media && media.height > media.width}>
             <p className="scene-project-description">{summary}</p>
             {gameplayFirst ? role : introduction}
-            {media && <SceneProjectMedia key={media.src} media={media} preview={isPocket} title={project?.title ?? article!.title} />}
+            {media && <SceneProjectMedia onPlaybackChange={onPlaybackChange} key={media.src} media={media} preview={isPocket} title={project?.title ?? article!.title} />}
             <div className="scene-project-actions">
               {project && <a className="scene-primary-action" href={isPocket ? '/?pocketDemo=full#pocket' : `/?demo=${project.id}#${project.id}`} target="_blank" rel="noopener noreferrer" onClick={() => pauseMedia(modal.current)}>Watch full demo<Arrow /></a>}
               {links.map((link) => <a key={link.href} className="scene-project-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<Arrow /></a>)}

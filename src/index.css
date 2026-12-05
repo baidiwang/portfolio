@@ -416,10 +416,7 @@ input {
 }
 .illustrated-target:hover .scene-tooltip,
 .illustrated-target:focus-visible .scene-tooltip,
-.scene-controls button:hover .control-tooltip,
-.scene-controls button:focus-visible .control-tooltip,
-.social-links a:hover .social-tooltip,
-.social-links a:focus-visible .social-tooltip {
+.scene-controls :is(button,a):is(:hover,:focus-visible) .control-tooltip {
   visibility: visible;
   opacity: 1;
   transform: translate(-50%, 0);
@@ -459,81 +456,18 @@ input {
   bottom: 10%;
 }
 .scene-footer {
-  position: absolute;
-  z-index: 15;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  left: 3.5%;
-  right: 3.5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
+  position:absolute; z-index:15; right:max(22px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom));
 }
-.scene-controls,
-.social-links {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  pointer-events: auto;
-  background: #142b47ee;
-  border-radius: 4px;
-  padding: 0 4px;
+.scene-controls { display:flex; justify-content:flex-end; align-items:center; gap:2px; }
+.scene-controls :is(button,a) {
+  position:relative; display:grid; place-items:center; padding:0; width:44px; height:44px;
+  background:transparent; color:#fff1db;
 }
-.scene-controls button,
-.social-links a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: #fff0cf;
-  padding: 0;
-}
-.scene-controls button[aria-pressed='true'] {
-  color: #f5c875;
-}
-.scene-controls button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  right: 5px;
-  top: 7px;
-  width: 4px;
-  height: 4px;
-  background: currentColor;
-  border-radius: 50%;
-}
-.scene-controls svg {
-  width: 19px;
-  height: 19px;
-}
-.social-links svg {
-  width: 17px;
-  height: 17px;
-}
-.control-divider {
-  height: 15px;
-  width: 1px;
-  background: #d5c59d40;
-  margin: 0 1px;
-}
-.scene-controls button:first-child .control-tooltip {
-  left: 0;
-  transform: translateY(3px);
-}
-.scene-controls button:first-child:hover .control-tooltip,
-.scene-controls button:first-child:focus-visible .control-tooltip {
-  transform: translateY(0);
-}
-.social-links a:last-child .social-tooltip {
-  left: auto;
-  right: 0;
-  transform: translateY(3px);
-}
-.social-links a:last-child:hover .social-tooltip,
-.social-links a:last-child:focus-visible .social-tooltip {
-  transform: translateY(0);
-}
+.scene-controls svg { width:19px; height:19px; filter:drop-shadow(0 1px 2px #101d32); }
+.scene-controls button[aria-pressed='true'] { color:#ffd27a; }
+.scene-controls :is(a,button):focus-visible { outline:2px solid #ffe3a3; outline-offset:-2px; }
+.scene-controls .control-tooltip { left:auto; right:0; transform:translateY(3px); }
+.scene-controls :is(a,button):is(:hover,:focus-visible) .control-tooltip { transform:translateY(0); }
 .mobile-camera {
   display: none;
 }
@@ -853,8 +787,7 @@ input {
     border-color: #f5d494;
   }
   .scene-footer {
-    left: 22px;
-    right: 22px;
+    right: max(14px, env(safe-area-inset-right));
     bottom: max(7px, env(safe-area-inset-bottom));
   }
   .toast {
@@ -1046,63 +979,4 @@ input {
     font-size: 15.5px;
     margin-top: 2px;
   }
-}
-
-/* Small metal plates on the empty outer walls; narrow views keep reachable edge controls. */
-.neighborhood[data-controls='walls'] .scene-footer {
-  inset: 0;
-  display: block;
-  pointer-events: none;
-}
-.neighborhood[data-controls='walls'] :is(.scene-controls, .social-links) {
-  position: absolute;
-  top: var(--wall-top);
-  display: flex;
-  flex-direction: column;
-  width: 48px;
-  gap: 0;
-  padding: 2px 0;
-  border: 1px solid #c7ac7973;
-  border-radius: 3px;
-  background: #1c3046f2;
-}
-.neighborhood[data-controls='walls'] .scene-controls {
-  left: var(--wall-left);
-}
-.neighborhood[data-controls='walls'] .social-links {
-  right: var(--wall-right);
-}
-.neighborhood[data-controls='walls']
-  :is(.scene-controls button + button, .social-links a + a) {
-  border-top: 1px solid #c7ac7940;
-}
-.neighborhood[data-controls='walls']
-  :is(.scene-controls button, .social-links a) {
-  width: 46px;
-  color: #e8cf9e;
-}
-.neighborhood[data-controls='walls']
-  :is(.scene-controls button, .social-links a):is(:hover, :focus-visible) {
-  color: #fff0cf;
-  background: #e6be7212;
-}
-.neighborhood[data-controls='walls'] .scene-controls button .control-tooltip {
-  top: 50%;
-  bottom: auto;
-  left: calc(100% + 10px);
-  right: auto;
-  transform: translateY(-50%);
-}
-.neighborhood[data-controls='walls'] .social-links a .social-tooltip {
-  top: 50%;
-  bottom: auto;
-  right: calc(100% + 10px);
-  left: auto;
-  transform: translateY(-50%);
-}
-.neighborhood[data-controls='edge'] :is(.scene-controls, .social-links) {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  gap: 6px;
 }

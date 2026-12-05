@@ -13,7 +13,6 @@ export const contact = {
   contactEmail: site.links.email.display,
   resumeUrl: site.links.resume.href,
   linkedinUrl: site.links.linkedin.href,
-  xUrl: 'https://x.com/baidi_wang',
 }
 export type WindowProject = {
   id: string

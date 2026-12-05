@@ -330,17 +330,20 @@ export function primaryHref(links: ProjectLinks): string | undefined {
   return links.live ?? links.code ?? links.writeup
 }
 
-// The work links carry stable project IDs so editing a phrase keeps its route.
 export const homeIntroduction = {
   name: site.name,
   role: 'Design engineer in New York',
-  lead: 'I design and build ',
+  lead: 'I design and build web and mobile ',
   work: [
-    { adjective: 'playful', noun: 'interfaces', after: ', ', projectId: 'little-helper' },
-    { adjective: 'useful', noun: 'tools', after: ', and ', projectId: 'breadcrumb' },
-    { adjective: 'visual', noun: 'stories', after: '.', projectId: 'data-visualization' },
+    { label: 'interfaces', projectIds: ['lily', 'breadcrumb', 'look-closer'], after: ', ' },
+    { label: 'prototypes', projectIds: ['google-play'], after: ', and ' },
+    { label: 'products', projectIds: ['pocket', 'breadcrumb'], after: '. I also make creative stuff in ' },
+    { label: 'data visualization', projectIds: ['data-visualization'], after: ', ' },
+    { label: 'games', projectIds: ['games'], after: ', and ' },
+    { label: 'XR', projectIds: ['games'], after: '.' },
   ],
-  musicLead: 'I love ',
+  musicLead: 'Usually with ',
   music: 'K-pop',
-  musicEnd: '.',
+  musicEnd: ' playing in the background.',
 }
+export type WorkCategory = typeof homeIntroduction.work[number]

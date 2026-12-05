@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "title": "ICONIC",
+    "artist": "CL",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/05/ad/f4/05adf4d2-0745-8a5b-76cf-28b1f805035d/8804775414022.jpg/100x100bb.jpg",
+    "previewSrc": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ac/15/38/ac1538e4-cd1d-b634-171f-da83da423f53/mzaf_17605725629244411444.plus.aac.p.m4a",
+    "listenUrl": "https://music.apple.com/us/album/iconic/6831555082?i=6831555373"
+  },
+  {
+    "title": "CRASH",
+    "artist": "ALLDAY PROJECT",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d9/2d/00/d92d00ef-252d-2c80-546f-fabe48bc051d/8800388635953.jpg/100x100bb.jpg",
+    "previewSrc": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/57/a8/87/57a8872c-b5bc-0322-1610-fa9e6b308cce/mzaf_1231466679545322189.plus.aac.p.m4a",
+    "listenUrl": "https://music.apple.com/us/album/crash/6812155961?i=6812155967"
+  },
+  {
+    "title": "NEON",
+    "artist": "A2O & A2O LITE",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/47/9c/af/479caf36-9941-3b8e-51f5-98e761463502/888272190403_Cover.jpg/100x100bb.jpg",
+    "previewSrc": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/43/b8/4043b833-ec96-7807-fd8c-f74a62e777f3/mzaf_2462934578689260207.plus.aac.p.m4a",
+    "listenUrl": "https://music.apple.com/us/album/neon/6820428726?i=6820428730"
+  }
+]

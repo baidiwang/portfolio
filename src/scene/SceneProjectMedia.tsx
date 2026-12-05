@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ProjectMedia } from '../content'
 
-export function SceneProjectMedia({ media, preview = false, title }: {
+export function SceneProjectMedia({ media, preview = false, title, onPlaybackChange }: {
   media: ProjectMedia
   preview?: boolean
+  onPlaybackChange?: (playing: boolean) => void
   title: string
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -16,9 +17,11 @@ export function SceneProjectMedia({ media, preview = false, title }: {
     document.addEventListener('visibilitychange', hidden)
     return () => {
       player?.pause()
+      onPlaybackChange?.(false)
       document.removeEventListener('visibilitychange', hidden)
     }
-  }, [])
+  }, [onPlaybackChange])
+  const playback = (active: boolean) => { setPlaying(active); onPlaybackChange?.(active) }
   const toggle = async () => {
     const player = video.current!
     setFeedback('')
@@ -28,8 +31,9 @@ export function SceneProjectMedia({ media, preview = false, title }: {
   const recording = <video ref={video} controls={!preview} playsInline preload="metadata"
     width={media.width} height={media.height} poster={`${media.src}.jpg`}
     aria-label={preview ? undefined : media.alt} aria-hidden={preview || undefined}
-    onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-    onLoadedData={() => setFailed(false)} onError={() => setFailed(true)}>
+    onPlaying={() => playback(true)} onPause={() => playback(false)} onEnded={() => playback(false)}
+    onWaiting={() => playback(false)}
+    onLoadedData={() => setFailed(false)} onError={() => { playback(false); setFailed(true) }}>
     {(media.formats ?? ['webm', 'mp4']).map((format) => <source key={format} src={`${media.src}.${format}`} type={`video/${format}`} />)}
   </video>
   return <div className="scene-project-media" data-portrait={media.height > media.width} data-preview={preview}
