@@ -5,6 +5,7 @@ import type { SceneController } from './scene/engine'
 import { contact, windows, windowFromHash } from './scene/projects'
 import type { WindowProject } from './scene/projects'
 import { useSnowAmbience } from './scene/useSnowAmbience'
+import { projectShade } from './scene/projectViewerGeometry'
 import { roomImageStyle } from './scene/rooms'
 import type { WorkCategory } from './content'
 
@@ -72,7 +73,6 @@ function Portfolio() {
   const [videoPlaying, setVideoPlaying] = useState(false)
   const [pinned, setPinned] = useState<WorkCategory | null>(null)
   const [previewCategory, setPreviewCategory] = useState<WorkCategory | null>(null)
-  const highlightedRooms = new Set((previewCategory ?? pinned)?.projectIds.map(windowFromHash))
   const clearCategory = useCallback(() => { setPinned(null); setPreviewCategory(null) }, [])
   const scene = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -83,9 +83,9 @@ function Portfolio() {
   const pointer = useRef('mouse')
   const toastTimer = useRef(0)
   const returningFromRoom = useRef(false)
+  const waitForPointerMove = useRef(false)
   const [selected, setSelected] = useState(() => windowFromHash(location.hash))
   const [active, setActive] = useState<number | null>(null)
-  const [armed, setArmed] = useState<number | null>(null)
   const [paused, setPaused] = useState(
     () =>
       preview.has('still') ||
@@ -95,6 +95,29 @@ function Portfolio() {
   const [copyFallback, setCopyFallback] = useState(false)
   const [wing, setWing] = useState(0)
   const [ready, setReady] = useState(false)
+  const category = previewCategory ?? pinned
+  const matches = new Set(category?.projectIds.map(windowFromHash))
+  const litRooms = selected || radioOpen ? [] : windows.filter((room, index) =>
+    active !== null ? index === active : matches.has(room))
+  const previewWork = (category: WorkCategory | null) => {
+    if (category) setActive(null)
+    setPreviewCategory(category)
+  }
+  const pickWork = (category: WorkCategory) => {
+    setActive(null)
+    setPreviewCategory(null)
+    setPinned(current => current === category ? null : category)
+    const view = viewport.current
+    if (pinned === category || !view || view.scrollWidth <= view.clientWidth) return
+    const bounds = view.getBoundingClientRect()
+    const matching = new Set(category.projectIds.map(windowFromHash))
+    const rooms = Array.from(view.querySelectorAll<HTMLElement>('.room'))
+      .filter((_, index) => matching.has(windows[index])).map(room => room.getBoundingClientRect())
+    if (rooms.length && !rooms.some(room => room.left >= bounds.left && room.right <= bounds.right)) {
+      view.scrollTo({ left: view.scrollLeft + rooms[0].left + rooms[0].width / 2 - bounds.left - bounds.width / 2,
+        behavior: paused ? 'instant' : 'smooth' })
+    }
+  }
   const announce = useCallback((text: string) => {
     setMessage(text)
     clearTimeout(toastTimer.current)
@@ -105,7 +128,7 @@ function Portfolio() {
     radioTrigger.current = button
     controller.current?.parkTaxi(true)
     setRadioCue(false)
-    clearCategory()
+    setPreviewCategory(null)
     setActive(null)
     setRadioOpen(true)
   }
@@ -116,10 +139,14 @@ function Portfolio() {
   }, [])
 
   useEffect(() => {
-    const clear = (event: KeyboardEvent) => { if (event.key === 'Escape') clearCategory() }
+    const clear = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || selected || radioOpen) return
+      clearCategory()
+      setActive(null)
+    }
     window.addEventListener('keydown', clear)
     return () => window.removeEventListener('keydown', clear)
-  }, [clearCategory])
+  }, [clearCategory, selected, radioOpen])
 
   useEffect(() => {
     const engine = createScene(scene.current!, announce, taxi.current)
@@ -209,6 +236,9 @@ function Portfolio() {
       ? `${selected.title} · Baidi Wang`
       : 'Baidi Wang · design engineer based in NYC'
     if (!selected && returnFocus.current) {
+      // Removing a modal can dispatch pointerenter under a stationary mouse.
+      waitForPointerMove.current = true
+      returningFromRoom.current = true
       returnFocus.current.focus({ preventScroll: true })
       returningFromRoom.current = false
       returnFocus.current = null
@@ -218,9 +248,8 @@ function Portfolio() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     closeRadio(false)
-    clearCategory()
-    setArmed(null)
-    setActive(index)
+    setPreviewCategory(null)
+    setActive(null)
     returnFocus.current = event.currentTarget
     cameFromHome.current = true
     history.pushState({ portfolioProject: true }, '', `#${id}`)
@@ -242,7 +271,7 @@ function Portfolio() {
     returnFocus.current = scene.current!.querySelector<HTMLAnchorElement>(
       `[data-window="${index}"]`,
     )
-    setActive(index)
+    setActive(null)
     setSelected(project)
   }
   const copyEmail = async () => {
@@ -264,6 +293,11 @@ function Portfolio() {
       behavior: paused ? 'instant' : 'smooth',
     })
   }
+  const previewRoom = (index: number) => {
+    setPreviewCategory(null)
+    controller.current?.setActive(index, true)
+    setActive(index)
+  }
   const roomDestination = (project: WindowProject) => {
     const matches = pinned?.projectIds.filter(id => windowFromHash(id) === project)
     return matches?.length === 1 ? matches[0] : project.id
@@ -282,6 +316,10 @@ function Portfolio() {
       <main
         className={`neighborhood ${paused ? 'motion-paused' : ''}`}
         data-typeface={preview.get('type') === 'manrope' ? 'manrope' : 'henny'}
+        onPointerMove={event => {
+          if (event.movementX || event.movementY) waitForPointerMove.current = false
+        }}
+        data-spotlit={litRooms.length > 0}
         data-radio-cue={radioCue && !radioOpen}
         data-radio-open={radioOpen}
         data-radio-playing={radioState === 'playing'}
@@ -290,7 +328,6 @@ function Portfolio() {
         aria-label="Baidi Wang's illustrated portfolio"
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
-            setArmed(null)
             setActive(null)
             setCopyFallback(false)
           }
@@ -303,9 +340,7 @@ function Portfolio() {
         >
           Explore the projects
         </a>
-        <HomepageIntro pinned={pinned} onPreview={setPreviewCategory} onRadioCue={setRadioCue}
-          onPick={category => { setPreviewCategory(null); setPinned(current => current === category ? null : category) }}
-          onProject={(event, id) => openProject(event, windows.indexOf(windowFromHash(id)!), id)}
+        <HomepageIntro pinned={pinned} onPreview={previewWork} onRadioCue={setRadioCue} onPick={pickWork}
           onRadio={openRadio} radioOpen={radioOpen} />
         <canvas className="chimney-canvas" aria-hidden="true" />
         <div
@@ -320,7 +355,6 @@ function Portfolio() {
           onClick={(event) => {
             if (!(event.target as HTMLElement).closest('.room')) {
               setActive(null)
-              setArmed(null)
             }
           }}
         >
@@ -328,16 +362,18 @@ function Portfolio() {
             className={`scene-world ${ready ? 'is-ready' : ''} ${paused ? 'is-paused' : ''}`}
             ref={scene}
           >
-            <div className="scene-surround" aria-hidden="true" />
-            <img
-              className="scene-image"
-              src="/scene/city-resume-usps.webp"
-              width="1536"
-              height="1024"
-              fetchPriority="high"
-              alt="A snowy New York night. Six warm apartment windows surround a courtyard tree. A résumé shop and a USPS storefront overlook a crossing between two sidewalks."
-              onLoad={() => setReady(true)}
-            />
+            <div className="scene-backdrop">
+              <div className="scene-surround" aria-hidden="true" />
+              <img
+                className="scene-image"
+                src="/scene/city-resume-usps.webp"
+                width="1536"
+                height="1024"
+                fetchPriority="high"
+                alt="A snowy New York night. Six warm apartment windows surround a courtyard tree. A résumé shop and a USPS storefront overlook a crossing between two sidewalks."
+                onLoad={() => setReady(true)}
+              />
+            </div>
             <div className="street-layer">
               <canvas className="street-canvas" aria-hidden="true" />
             </div>
@@ -350,15 +386,16 @@ function Portfolio() {
             {windows.map((project, index) => (
               <div
                 key={project.id}
-                data-intro-cue={highlightedRooms.has(project) && !selected}
+                data-lit={litRooms.includes(project)}
                 className={`room ${active === index ? 'is-active' : ''} ${index < 3 ? 'room--west' : 'room--east'} ${index === 0 ? 'room--intro' : ''}`}
                 style={roomStyle(index)}
-                onMouseEnter={() => {
-                  controller.current?.setActive(index, true)
-                  setActive(index)
+                onPointerEnter={event => {
+                  if (event.pointerType === 'mouse' && !selected && !radioOpen && !waitForPointerMove.current) previewRoom(index)
                 }}
                 onPointerMove={(event) => {
-                  if (paused || event.pointerType !== 'mouse') return
+                  if (event.pointerType !== 'mouse' || selected || radioOpen) return
+                  if (waitForPointerMove.current && (event.movementX || event.movementY)) previewRoom(index)
+                  if (paused) return
                   const element = event.currentTarget
                   const bounds = element.getBoundingClientRect()
                   const x = Math.max(
@@ -378,13 +415,12 @@ function Portfolio() {
                   element.style.setProperty('--paper-turn', `${x * 1.4}deg`)
                   element.style.setProperty('--paper-shift', `${y * 3}px`)
                 }}
-                onMouseLeave={() => {
+                onPointerLeave={() => {
                   const element =
                     scene.current?.querySelectorAll<HTMLElement>('.room')[index]
                   element?.style.removeProperty('--paper-turn')
                   element?.style.removeProperty('--paper-shift')
                   if (
-                    armed === null &&
                     !scene.current
                       ?.querySelector(`[data-window="${index}"]`)
                       ?.matches(':focus-visible')
@@ -410,12 +446,11 @@ function Portfolio() {
                     pointer.current = event.pointerType
                   }}
                   onFocus={() => {
+                    if (returningFromRoom.current || selected || radioOpen) return
+                    setPreviewCategory(null)
                     controller.current?.setActive(index)
                     setActive(index)
-                    if (
-                      !returningFromRoom.current &&
-                      matchMedia('(max-width: 640px)').matches
-                    )
+                    if (matchMedia('(max-width: 640px)').matches)
                       scene.current
                         ?.querySelector(`[data-window="${index}"]`)
                         ?.scrollIntoView({
@@ -424,9 +459,7 @@ function Portfolio() {
                             'center',
                         })
                   }}
-                  onBlur={() => {
-                    if (armed === null) setActive(null)
-                  }}
+                  onBlur={() => setActive(null)}
                   onClick={(event) => openProject(event, index, event.currentTarget.hash.slice(1))}
                 >
                   <span className="room-caption">
@@ -438,6 +471,11 @@ function Portfolio() {
                 </a>
               </div>
             ))}
+            {litRooms.length > 0 && <svg className="street-spotlight" aria-hidden="true" focusable="false" viewBox="0 0 1536 1024">
+              <path className="scene-night-wash" fillRule="evenodd" d={projectShade(litRooms.map(({ rect }) => ({
+                left: rect.x, top: rect.y, width: rect.w, height: rect.h,
+              })), 1536, 1024)} />
+            </svg>}
             <canvas className="cat-canvas" aria-hidden="true" />
             <button
               className="cat-trigger illustrated-target"

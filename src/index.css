@@ -173,16 +173,16 @@ input {
   isolation: isolate;
   container-type: inline-size;
 }
+.scene-backdrop {
+  position: absolute;
+  inset: 0 -50%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 32px);
+}
 .scene-surround {
   position: absolute;
-  top: 0;
-  left: -50%;
-  width: 200%;
-  height: 100%;
-  z-index: -1;
-  background: url('/scene/neighborhood-surround-asymmetric.webp') center/100%
-    100% no-repeat;
-  pointer-events: none;
+  inset: 0;
+  background: url('/scene/neighborhood-surround-asymmetric.webp') center / 100% 100% no-repeat;
 }
 .scene-image,
 .cat-canvas,
@@ -195,11 +195,9 @@ input {
   user-select: none;
 }
 .scene-image {
-  z-index: 0;
-}
-.scene-image,
-.scene-surround {
-  mask-image: linear-gradient(transparent, #000 22px);
+  left: 25%;
+  width: 50%;
+  mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent);
 }
 .street-layer {
   position: absolute;
@@ -746,6 +744,8 @@ input {
   .scene-world {
     width: max(780px, 100vw);
   }
+  .scene-backdrop { inset: 0; }
+  .scene-image { left: 0; width: 100%; mask-image: none; }
   .scene-surround {
     display: none;
   }
@@ -919,11 +919,24 @@ input {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 310px;
-  background: url('/scene/sky-extension.webp') center top / auto 190px repeat-x;
-  background-color: #7087bd;
-  mask-image: linear-gradient(#000 190px, transparent);
+  height: calc(var(--sky-height, 160px) + 24svh);
+  background: #7087bd url('/scene/sky-extension.webp') center bottom / auto 100% repeat-x;
+  mask-image: linear-gradient(#000 70%, transparent);
   pointer-events: none;
+}
+/* Grade the assembled sky once, across the skyline as well as the header. */
+.neighborhood::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--sky-height, 160px) + min(8svh, 80px));
+  z-index: 13;
+  pointer-events: none;
+  background: linear-gradient(#142448ed, #192e55b8 53%, #243b642e 86%, transparent);
+}
+.neighborhood[data-spotlit='true']::after { opacity: .15; }
+@media (max-width: 1000px) {
+  .neighborhood[data-project-viewer='true']::after { display: none; }
 }
 .identity {
   text-shadow: 0 2px 5px #18305145;

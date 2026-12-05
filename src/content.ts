@@ -333,17 +333,26 @@ export function primaryHref(links: ProjectLinks): string | undefined {
 export const homeIntroduction = {
   name: site.name,
   role: 'Design engineer in New York',
-  lead: 'I design and build web and mobile ',
-  work: [
-    { label: 'interfaces', projectIds: ['lily', 'breadcrumb', 'look-closer'], after: ', ' },
-    { label: 'prototypes', projectIds: ['google-play'], after: ', and ' },
-    { label: 'products', projectIds: ['pocket', 'breadcrumb'], after: '. I also make creative stuff in ' },
-    { label: 'data visualization', projectIds: ['data-visualization'], after: ', ' },
-    { label: 'games', projectIds: ['games'], after: ', and ' },
-    { label: 'XR', projectIds: ['games'], after: '.' },
+  sentences: [
+    {
+      lead: 'I design and build web and mobile ',
+      work: [
+        { label: 'interfaces', projectIds: ['lily', 'breadcrumb', 'look-closer'], after: ', ' },
+        { label: 'prototypes', projectIds: ['google-play'], after: ', and ' },
+        { label: 'products', projectIds: ['pocket', 'breadcrumb'], after: '.' },
+      ],
+    },
+    {
+      lead: 'I also make creative stuff in ',
+      work: [
+        { label: 'data visualization', projectIds: ['data-visualization'], after: ', ' },
+        { label: 'games', projectIds: ['games'], after: ', and ' },
+        { label: 'XR', projectIds: ['games'], after: '.' },
+      ],
+    },
   ],
   musicLead: 'Usually with ',
   music: 'K-pop',
   musicEnd: ' playing in the background.',
 }
-export type WorkCategory = typeof homeIntroduction.work[number]
+export type WorkCategory = typeof homeIntroduction.sentences[number]['work'][number]

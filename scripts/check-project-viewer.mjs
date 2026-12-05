@@ -23,6 +23,11 @@ for (const room of windows) {
   }
 }
 const rect=(entry,world)=>({left:world.left+entry.rect.x/1536*world.width,top:world.top+entry.rect.y/1024*world.height,width:entry.rect.w/1536*world.width,height:entry.rect.h/1024*world.height})
+// A grouped category cuts each matching window out of one continuous wash.
+assert.equal(projectShade([
+  {left: 10, top: 20, width: 30, height: 15},
+  {left: 85, top: 20, width: 30, height: 15},
+], 100, 60), 'M0 0H100V60H0Z M10 20H40V35H10Z M85 20H100V35H85Z')
 for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:1920,height:900},{width:1920,height:1080}]) {
   const height=viewport.height>800 && viewport.width===1440?776:viewport.height-44
   const world={left:(viewport.width-height*1.5)/2,top:viewport.height-height,width:height*1.5,height}
@@ -40,7 +45,7 @@ for(const viewport of [{width:1440,height:900},{width:1280,height:600},{width:19
       entry.id+' receiving patch must not be clipped above the panel')
     assert.ok(light.reflection.y+light.reflection.radius*1.2<=panel.height-8+.001,
       entry.id+' receiving patch must not be clipped below the panel')
-    const shade=projectShade(room,viewport.width,viewport.height)
+    const shade=projectShade([room],viewport.width,viewport.height)
     assert.ok(shade.includes(`H${room.left+room.width}V${room.top+room.height}`))
     assert.deepEqual(projectRoomFrame(world,room,viewport),{x:0,y:0,contextHeight:viewport.height})
   }

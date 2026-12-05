@@ -1,11 +1,14 @@
 export type ScreenRect = { left: number; top: number; width: number; height: number }
 export type Viewport = { width: number; height: number }
-export function projectShade(room: ScreenRect, width: number, height: number) {
+function roomOpening(room: ScreenRect, width: number, height: number) {
   const x = Math.max(0, Math.min(width, room.left))
   const y = Math.max(0, Math.min(height, room.top))
   const right = Math.max(x, Math.min(width, room.left + room.width))
   const bottom = Math.max(y, Math.min(height, room.top + room.height))
-  return `M0 0H${width}V${height}H0Z M${x} ${y}H${right}V${bottom}H${x}Z`
+  return `M${x} ${y}H${right}V${bottom}H${x}Z`
+}
+export function projectShade(rooms: ScreenRect[], width: number, height: number) {
+  return [`M0 0H${width}V${height}H0Z`, ...rooms.map(room => roomOpening(room, width, height))].join(' ')
 }
 export function projectRoomPan(room: ScreenRect, width: number) {
   if (width > 1000 || (room.left >= 16 && room.left + room.width <= width - 16)) return 0

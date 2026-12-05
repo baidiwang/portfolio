@@ -11,7 +11,7 @@ export function RoomShade({ light, room, viewport }: { light: RoomLightState; ro
   const distance = desktop ? Math.abs(link.edge.x - link.source.x) : 0
   const feather = Math.min(32, Math.max(8, distance / 14))
   const strength = desktop ? link.strength / (1 + (distance / 690) ** 2) : 0
-  const opening = projectShade(room, viewport.width, viewport.height)
+  const opening = projectShade([room], viewport.width, viewport.height)
   // In these local coordinates the window is at x=0 and the panel at x=1.
   // Most of the spill lifts the navy wash, revealing the actual branches and railings.
   const transform = desktop ? `matrix(${link.edge.x - link.source.x} ${link.edge.y - link.source.y} 0 ${room.height * .43} ${link.source.x} ${link.source.y})` : undefined
@@ -36,7 +36,7 @@ export function RoomShade({ light, room, viewport }: { light: RoomLightState; ro
       </mask>
       <clipPath id={`${id}-exterior`}><path d={opening} clipRule="evenodd" /></clipPath>
     </defs>}
-    <path d={opening} fill="#071329" fillOpacity=".85" fillRule="evenodd" mask={desktop && light.visible ? `url(#${id}-wash)` : undefined} />
+    <path d={opening} className="scene-night-wash" fillRule="evenodd" mask={desktop && light.visible ? `url(#${id}-wash)` : undefined} />
     {desktop && light.visible && <g clipPath={`url(#${id}-exterior)`}><use href={`#${id}-patch`} fill="#ffd49c" opacity={.34 * strength} /></g>}
   </svg>
 }
